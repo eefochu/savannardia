@@ -1,4 +1,4 @@
-//! The window's buttons on Windows: as large as Windows' own, in its own corner, and out of sight until
+//! The window's buttons on Windows and Linux: as large as Windows' own, in its own corner, and out of sight until
 //! the pointer is at the window's top edge. Then the page's card goes down to make room for them. The page
 //! in it is covered from above and not made smaller, so nothing on it moves. With the tabs along the top
 //! they are always there, at the end of that row, and so they are in a sidebar on the right (`right.rs`). The
@@ -11,10 +11,11 @@ use std::time::Instant;
 
 use ardia_state::WindowId;
 use ardia_state::model::EffectiveLayout;
+use ardia_state::settings::WindowButtons;
 use ardia_theme::layout::{CARD_INSET, lights};
 use ardia_theme::tokens::{icon_button::TOOLBAR, radius};
 use gpui::{
-    AnyElement, DispatchPhase, InteractiveElement, IntoElement, MouseExitEvent, MouseMoveEvent, ParentElement,
+    AnyElement, DispatchPhase, InteractiveElement, IntoElement, MouseButton, MouseExitEvent, MouseMoveEvent, ParentElement,
     StatefulInteractiveElement, Styled, Window, WindowControlArea, canvas, div, prelude::*,
 };
 
@@ -22,18 +23,21 @@ use crate::content::web_slot::page_hole;
 use crate::msg::Msg;
 use crate::primitives::a11y::Accessible;
 use crate::scale::{logical_point, px};
-use crate::sidebar::header::{INDICATOR_X, TOOLS_PITCH};
+use crate::sidebar::header::{INDICATOR_X, TOOLS_PITCH, titlebar_press};
 use crate::sidebar::motion_clock;
 use crate::sidebar::tab_strip::PeekState;
 use crate::window::caption_buttons::{
-    CloseWith, Control, Metrics, Placement, Spot, close_hover_fill, close_pressed_fill, press_caption,
+    CloseWith, Control, Metrics, Placement, Spot, close_hover_fill, close_pressed_fill, press_caption, style,
 };
 use crate::window::chrome::Chrome;
 use crate::window::layout::{ChromeLayout, Rect};
 use crate::window::place_at::PlaceAt;
 
-/// Ardia's own tests are of its own look.
-pub const ON: bool = cfg!(all(target_os = "windows", not(test)));
+/// Not where lights are chosen (`lights.rs`), nor on a Mac. Ardia's own tests are of its own look.
+pub fn on() -> bool {
+    !cfg!(any(test, target_os = "macos"))
+        && (cfg!(target_os = "windows") || style() != WindowButtons::TrafficLights)
+}
 
 /// A button of Windows' own, and its mark.
 pub const BUTTON: f32 = 46.0;
@@ -95,17 +99,17 @@ pub fn corner_metrics() -> Metrics {
 
 /// The middle of the sidebar's own button, next to the menu and not to three more buttons.
 pub fn toggle_x(ardias: f32) -> f32 {
-    if ON { lights::ARC_CENTER[0] + TOOLS_PITCH } else { ardias }
+    if on() { lights::ARC_CENTER[0] + TOOLS_PITCH } else { ardias }
 }
 
 /// How much further along than Ardia has it the profile's name starts.
 pub fn overhang() -> f32 {
-    if ON { lights::X + TOOLBAR.box_size / 2.0 - INDICATOR_X } else { 0.0 }
+    if on() { lights::X + TOOLBAR.box_size / 2.0 - INDICATOR_X } else { 0.0 }
 }
 
 /// Ardia rounds the page by the window's corner less the frame. Windows' corners would leave it square.
 pub fn page_corner(windows: f32) -> f32 {
-    if ON { windows.max(CARD_INSET + PAGE) } else { windows }
+    if on() { windows.max(CARD_INSET + PAGE) } else { windows }
 }
 
 /// Whether the buttons are out of sight until they are wanted.
@@ -119,7 +123,7 @@ fn hides(layout: &ChromeLayout) -> bool {
 
 /// Before anything is placed on the card: takes it as far down as the buttons are out.
 pub fn lower(layout: &mut ChromeLayout, id: &WindowId, window: &Window) {
-    let share = if ON && hides(layout) {
+    let share = if on() && hides(layout) {
         share(id, motion_clock::now(), window)
     } else {
         // Or they would be out again once the pointer has long gone.
@@ -243,24 +247,20 @@ pub fn bar(c: &Chrome, shown: Vec<Control>) -> Vec<AnyElement> {
     out.push(watch(c.window.id.clone(), top));
     // Or the page would have the pointer there, or a hidden sidebar's edge in the corner.
     out.push(
-        div()
-            .id("caption-edge")
+        moves(div().id("caption-edge"))
             .place_at(Rect::new(top.left, 0.0, top.right - top.left, top.edge))
             .occlude()
-            .window_control_area(WindowControlArea::Drag)
             .when(top.edge > layout.unreserved_card.y, |edge| edge.child(page_hole(0.0)))
             .into_any_element(),
     );
     if share > 0.0 && top.right > top.left {
         let row = Rect::new(top.left, 0.0, top.right - top.left, layout.unreserved_card.y + dropped());
         out.push(
-            div()
-                .id("caption-bar")
+            moves(div().id("caption-bar"))
                 .debug_selector(|| "caption-bar".into())
                 .place_at(row)
                 .overflow_hidden()
                 .occlude()
-                .window_control_area(WindowControlArea::Drag)
                 .opacity(share)
                 .children(buttons(c, shown, row.w - width, HEIGHT, 0.0))
                 .into_any_element(),
@@ -313,9 +313,19 @@ fn buttons(c: &Chrome, shown: Vec<Control>, left: f32, height: f32, round: f32) 
         .collect()
 }
 
+/// Windows moves the window by these parts itself. On Linux Ardia asks for it.
+fn moves<T: InteractiveElement>(part: T) -> T {
+    let part = part.window_control_area(WindowControlArea::Drag);
+    if cfg!(target_os = "windows") {
+        return part;
+    }
+    part.on_mouse_down(MouseButton::Left, |event, window, _| titlebar_press(event, window))
+}
+
 /// Windows itself presses it, and so shows its layouts to snap to beside the middle one.
 fn button(c: &Chrome, control: Control, place: Rect, round: f32, close: CloseWith) -> AnyElement {
     let selector = control.selector();
+    let clicked = Rc::clone(&close);
     let closes = control == Control::Close;
     let (hover, pressed) =
         if closes { (close_hover_fill(), close_pressed_fill()) } else { (c.p.toolbar_hover, c.p.toolbar_pressed) };
@@ -337,6 +347,11 @@ fn button(c: &Chrome, control: Control, place: Rect, round: f32, close: CloseWit
         .when(closes, |button| button.rounded_tr(px(round)))
         .occlude()
         .when_some(control.area(), |button, area| button.window_control_area(area))
+        .when(!cfg!(target_os = "windows"), |button| {
+            button
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .on_click(move |_, window, cx| super::lights::press(control, &clicked, window, cx))
+        })
         .flex()
         .items_center()
         .justify_center()

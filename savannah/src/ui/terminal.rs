@@ -390,7 +390,7 @@ pub fn card(c: &Chrome, room: Rect, window: &mut Window, cx: &mut App) -> Option
             // Both the toolbar and the terminal body reveal the same native backdrop.
             (body, Some(div().absolute().top_0().left_0().size_full().child(view)))
         }
-        Some(_) => (body.child(view), None),
+        Some(_) => (body.overflow_hidden().child(as_tall_as_ever(view)), None),
         None => (body.child(start(c, &mine)), None),
     };
     Some(
@@ -420,6 +420,11 @@ pub fn card(c: &Chrome, room: Rect, window: &mut Window, cx: &mut App) -> Option
             .children(drawn_menu(c, room))
             .into_any_element(),
     )
+}
+
+/// The window's buttons cover its first lines and don't make it shorter, or the agent would draw all of it again.
+fn as_tall_as_ever(view: impl IntoElement) -> impl IntoElement {
+    div().absolute().left_0().w_full().bottom_0().top(px(-super::caption::dropped())).child(view)
 }
 
 fn rgb(colour: gpui::Hsla) -> i32 {

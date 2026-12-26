@@ -1,4 +1,4 @@
-//! The window's buttons on Linux as a Mac has them: at the head of the sidebar's
+//! The window's buttons on Linux as a Mac has them, where lights are chosen in the settings: at the head of the sidebar's
 //! own row, not in one above it. The marks show on all three as the pointer comes
 //! near one, and they go grey in a window that isn't the active one. The menu a Mac
 //! has at the top of the screen, and Ardia beside them, is at the sidebar's foot.
@@ -40,7 +40,7 @@ pub fn one_row(spot: Spot) -> bool {
 
 /// Whether that row leaves the room beside them that it does on a Mac.
 pub fn like_mac() -> bool {
-    platform() == Platform::Mac || on() && platform() == Platform::Linux
+    platform() == Platform::Mac || on() && platform() == Platform::Linux && !super::caption::on()
 }
 
 /// Ardia's own tests are of its own look.
@@ -93,10 +93,10 @@ struct Light {
     close: CloseWith,
 }
 
-fn press(control: Control, close: &CloseWith, window: &mut Window, cx: &mut App) {
+pub fn press(control: Control, close: &CloseWith, window: &mut Window, cx: &mut App) {
     match control {
-        Control::CloseLight => close(window, cx),
-        Control::MinimizeLight => window.minimize_window(),
+        Control::Close | Control::CloseLight => close(window, cx),
+        Control::Minimize | Control::MinimizeLight => window.minimize_window(),
         _ => window.zoom_window(),
     }
 }

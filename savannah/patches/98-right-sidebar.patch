@@ -1,4 +1,4 @@
-On Windows a sidebar on the right has the window's buttons in its first row. It is wide enough for them, and what doesn't fit beside them is in a menu.
+On Linux and Windows a sidebar on the right has the window's buttons in its first row. It is wide enough for them, and what doesn't fit beside them is in a menu.
 
 diff --git a/crates/ardia-state/src/state.rs b/crates/ardia-state/src/state.rs
 index 59d0ea56247e3f5c13ebf5f4dd4535600bee4e75..d91dca8c610eccd22130af87fa6fc2b20c84b67a 100644

@@ -1,4 +1,4 @@
-On Windows those buttons are out of sight until the pointer is at the top edge. The page's card goes down for them, and the page in it is covered and not made smaller.
+On Linux and Windows those buttons are out of sight until the pointer is at the top edge. The page's card goes down for them, and the page in it is covered and not made smaller.
 
 diff --git a/crates/ardia-ui/src/window/browser_window.rs b/crates/ardia-ui/src/window/browser_window.rs
 index b78d51661d5f311f522e4564a8ddbc8ea37df248..e27cd2e8aa74085331257f176ef0c355cc8eb909 100644

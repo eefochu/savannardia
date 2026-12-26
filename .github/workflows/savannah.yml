@@ -162,7 +162,7 @@ jobs:
         name: Start installing Linux build and runtime dependencies
         run: |
           nohup bash -c 'sudo apt-get update && sudo apt-get install -y build-essential libxcb1-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libfontconfig-dev libfreetype-dev libasound2-dev libssl-dev lld mold zstd xvfb xauth dbus-x11 libgtk-3-0t64 libnss3 libgbm1 libxss1 \
-            mesa-vulkan-drivers openbox xdotool xclip imagemagick xdg-utils desktop-file-utils fonts-noto-color-emoji
+            mesa-vulkan-drivers xfwm4 x11-utils xdotool xclip imagemagick xdg-utils desktop-file-utils fonts-noto-color-emoji
             echo $? >"$RUNNER_TEMP/apt.done"' >"$RUNNER_TEMP/apt.log" 2>&1 </dev/null &
           echo $! >"$RUNNER_TEMP/apt.pid"
       - name: Keep source files byte-identical on Windows

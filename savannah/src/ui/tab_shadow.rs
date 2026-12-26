@@ -1,4 +1,4 @@
-//! The shadow under the tab you are on, on Windows: black, close to it, and hardly there. Ardia has a wide
+//! The shadow under the tab you are on, on Windows and Linux: black, close to it, and hardly there. Ardia has a wide
 //! glow instead, a white one in the dark. Its setting for the glow still makes this one fainter, or none.
 
 use ardia_theme::color::RgbaColor;
@@ -9,7 +9,7 @@ const DARK: f32 = 0.22;
 const REACH: f32 = 5.0;
 
 pub fn of(ardias: Glow, dark: bool) -> Glow {
-    if cfg!(all(target_os = "windows", not(test))) { black(ardias, dark) } else { ardias }
+    if cfg!(not(any(test, target_os = "macos"))) { black(ardias, dark) } else { ardias }
 }
 
 fn black(ardias: Glow, dark: bool) -> Glow {

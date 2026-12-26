@@ -1,4 +1,4 @@
-//! The sidebar on the right, on Windows: its first row ends in the window's corner, so the window's buttons
+//! The sidebar on the right, on Windows and Linux: its first row ends in the window's corner, so the window's buttons
 //! are in it and always there. Back and forward stand close before them, and what there is no room for is in
 //! the menu behind ». `right_width.rs` is how wide it is.
 
@@ -8,7 +8,7 @@ use ardia_theme::layout::lights;
 use ardia_theme::tokens::{icon_button::TOOLBAR, radius};
 use gpui::{AnyElement, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div};
 
-use super::caption::{BUTTON, ON};
+use super::caption::{BUTTON, on};
 use crate::content::toolbar::{IncognitoCuePlacement, incognito_cue_placement};
 use crate::keybindings::hint;
 use crate::msg::{MenuTarget, Msg};
@@ -16,12 +16,12 @@ use crate::popovers::context_menu::{MenuEntry, MenuItem};
 use crate::primitives::a11y::Accessible;
 use crate::scale::px;
 use crate::sidebar::header::{HEADER_RIGHT, HeaderButton, TOOLS_EDGE, TOOLS_PITCH, minimal_parts_hidden};
+use crate::window::caption_buttons::{captions, platform};
 use crate::window::chrome::Chrome;
 use crate::window::layout::{ChromeLayout, Rect};
 use crate::window::place_at::PlaceAt;
 
-/// The window's three buttons, and from one of ours to the next.
-const CAPTIONS: f32 = 3.0 * BUTTON;
+/// From one of our buttons to the next.
 const STEP: f32 = 28.0;
 const APART: f32 = 1.0;
 /// A private window's badge.
@@ -31,13 +31,20 @@ const NAME_GAP: f32 = 4.0;
 
 const MORE: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5L6.5 7 3 10.5M7.5 3.5L11 7l-3.5 3.5"/></svg>"##;
 
+/// How wide the window's buttons are together: none where a Linux desktop puts a title bar over the window,
+/// and otherwise those the desktop has.
+fn captions_width(layout: &ChromeLayout) -> f32 {
+    BUTTON * captions(platform(), false, layout.window_frame).len() as f32
+}
+
 /// The sidebar when it is on the right and has the window's buttons.
 fn sidebar(layout: &ChromeLayout) -> Option<Rect> {
-    let ours = ON
+    let ours = on()
         && layout.trailing
         && layout.layout != EffectiveLayout::TopStrip
         && !layout.window_frame.full_screen
-        && !layout.page_full_screen;
+        && !layout.page_full_screen
+        && captions_width(layout) > 0.0;
     layout.sidebar.or(layout.peek).filter(|_| ours)
 }
 
@@ -49,7 +56,8 @@ pub fn buttons(layout: &ChromeLayout) -> Option<(Rect, f32, f32)> {
         Some(clip) if panel.w > 0.0 => clip.w / panel.w,
         _ => 1.0,
     };
-    let place = Rect::new(panel.right() - CAPTIONS, panel.y, CAPTIONS, 2.0 * lights::ARC_CENTER[1]);
+    let width = captions_width(layout);
+    let place = Rect::new(panel.right() - width, panel.y, width, 2.0 * lights::ARC_CENTER[1]);
     Some((place, share, if floating { radius::card() } else { 0.0 }))
 }
 
@@ -57,7 +65,7 @@ pub fn buttons(layout: &ChromeLayout) -> Option<(Rect, f32, f32)> {
 pub fn claim(layout: &ChromeLayout) -> Option<[f32; 2]> {
     sidebar(layout)?;
     let middle = layout.header - (ardia_theme::layout::sidebar::HEADER - lights::CENTER[1]);
-    Some([CAPTIONS - HEADER_RIGHT + NAME_GAP, middle])
+    Some([captions_width(layout) - HEADER_RIGHT + NAME_GAP, middle])
 }
 
 /// The row in the sidebar's own points: the middle of its button, where the badge starts, the middle of the
@@ -86,10 +94,10 @@ pub fn arranged(c: &Chrome) -> Option<Row> {
     let badge = incognito_cue_placement(c) == IncognitoCuePlacement::SidebarHeader;
     let navigates =
         c.active.is_some() && !minimal_parts_hidden(c) && !ardia_theme::theme_look::hides("navButtons");
-    Some(arrange(c.layout.sidebar_width, toggles(c), navigates, badge))
+    Some(arrange(c.layout.sidebar_width, captions_width(c.layout), toggles(c), navigates, badge))
 }
 
-fn arrange(width: f32, toggle: bool, navigates: bool, badge: bool) -> Row {
+fn arrange(width: f32, captions: f32, toggle: bool, navigates: bool, badge: bool) -> Row {
     let mut buttons = if navigates {
         vec![HeaderButton::Back, HeaderButton::Forward, HeaderButton::Reload]
     } else {
@@ -97,7 +105,7 @@ fn arrange(width: f32, toggle: bool, navigates: bool, badge: bool) -> Row {
     };
     let menu = lights::ARC_CENTER[0] + TOOLBAR.box_size / 2.0 + APART;
     let at = lights::ARC_CENTER[0] + TOOLS_PITCH;
-    let end = width - CAPTIONS - APART;
+    let end = width - captions - APART;
     let badge_room = if badge { BADGE } else { 0.0 };
     let after = if toggle { at + TOOLBAR.box_size / 2.0 + APART } else { menu };
     let more = navigates && after + badge_room + buttons.len() as f32 * STEP > end;
@@ -196,6 +204,7 @@ mod tests {
     use super::*;
     use ardia_theme::savannah::right_width::{LEAST, START};
 
+    const CAPTIONS: f32 = 3.0 * BUTTON;
     const ALL: [HeaderButton; 3] = [HeaderButton::Back, HeaderButton::Forward, HeaderButton::Reload];
 
     #[test]
@@ -204,7 +213,7 @@ mod tests {
             for case in 0..8 {
                 let [toggle, navigates, badge] = [case & 1 != 0, case & 2 != 0, case & 4 != 0];
                 let width = width as f32;
-                let row = arrange(width, toggle, navigates, badge);
+                let row = arrange(width, CAPTIONS, toggle, navigates, badge);
                 let what = format!("{width} {toggle} {navigates} {badge}: {row:?}");
                 let end = row.last + STEP / 2.0 + if row.more { STEP } else { 0.0 };
                 assert!(end <= width - CAPTIONS, "{what}");
@@ -231,9 +240,9 @@ mod tests {
 
     #[test]
     fn it_starts_out_with_back_forward_and_the_rest_in_the_menu() {
-        let row = arrange(START, true, true, false);
+        let row = arrange(START, CAPTIONS, true, true, false);
         assert_eq!((row.buttons.as_slice(), row.more), (&ALL[..2], true));
-        let wide = arrange(320.0, true, true, false);
+        let wide = arrange(320.0, CAPTIONS, true, true, false);
         assert!(wide.toggle && !wide.more && wide.buttons == ALL);
     }
 }

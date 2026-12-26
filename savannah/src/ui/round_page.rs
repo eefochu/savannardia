@@ -1,4 +1,4 @@
-//! Round corners for the page on Windows. There it isn't in Ardia's own picture: it is a window of the
+//! Round corners for the page on Windows. Elsewhere Ardia rounds it. There it isn't in Ardia's own picture: it is a window of the
 //! engine's over it, which shows Ardia only where Ardia cuts it. So its corners are cut out of it, and the
 //! card below shows its own round ones. A cut is whole pixels, so it takes those the curve only crosses too:
 //! the card's are smooth.
@@ -7,7 +7,7 @@ use gpui::{
     AnyElement, App, Bounds, InteractiveElement as _, IntoElement, Pixels, Styled, Window, canvas, point, size,
 };
 
-use super::caption::{ON, dropped};
+use super::caption::dropped;
 use crate::content::web_slot::{SlotCorners, record_drawn_hole};
 use crate::scale::px;
 
@@ -72,7 +72,7 @@ pub fn cut(corners: SlotCorners) -> Option<AnyElement> {
             record_drawn_hole(window, hole, 0.0, pane, &parts);
         }
     };
-    ON.then(|| canvas(over, |_, (), _, _| {}).absolute().inset_0().into_any_element())
+    cfg!(all(target_os = "windows", not(test))).then(|| canvas(over, |_, (), _, _| {}).absolute().inset_0().into_any_element())
 }
 
 /// Where the page is: also under what `caption::below` covers of it, or its window would be made smaller.

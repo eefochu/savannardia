@@ -1,4 +1,4 @@
-On Windows the window's buttons are as large as Windows' own and in its corner, not small ones in the sidebar.
+On Linux and Windows the window's buttons are as large as Windows' own and in its corner, not small ones in the sidebar.
 
 diff --git a/crates/ardia-ui/src/sidebar/header.rs b/crates/ardia-ui/src/sidebar/header.rs
 index 76b2334efcce5f6766b72b15d499784a13a8256b..9b234a757636a9861ad5806488ecadbd88aea95b 100644
@@ -14,7 +14,7 @@ index 76b2334efcce5f6766b72b15d499784a13a8256b..9b234a757636a9861ad5806488ecadbd
  }
  
 diff --git a/crates/ardia-ui/src/sidebar/tab_strip/insets.rs b/crates/ardia-ui/src/sidebar/tab_strip/insets.rs
-index 287957a9bea8012c5fa3ff5132a26caeb0cf7279..81452a01e124852c46100037f096bd4290cd3fbb 100644
+index 287957a9bea8012c5fa3ff5132a26caeb0cf7279..cbce3ec926c68314aee466404525eaa34e6dbf4e 100644
 --- a/crates/ardia-ui/src/sidebar/tab_strip/insets.rs
 +++ b/crates/ardia-ui/src/sidebar/tab_strip/insets.rs
 @@ -18,7 +18,7 @@ pub fn strip_keeps_light_slot(platform: Platform, frame: WindowFrame, peeking: b
@@ -22,19 +22,19 @@ index 287957a9bea8012c5fa3ff5132a26caeb0cf7279..81452a01e124852c46100037f096bd42
  
  pub fn strip_left(frame: WindowFrame, menu: bool) -> f32 {
 -    if !frame.full_screen {
-+    if !frame.full_screen && !crate::savannah::caption::ON {
++    if !frame.full_screen && !crate::savannah::caption::on() {
          strip_lights_width() + LIGHTS_GAP
      } else if menu {
          full_screen_menu_right(frame) + LIGHTS_GAP
 diff --git a/crates/ardia-ui/src/window/caption_buttons.rs b/crates/ardia-ui/src/window/caption_buttons.rs
-index 6287ecfa16fb21daf83ef6f660f4d3577a04301f..71ef5907eb9a373ca97b1806daeac50f881ec950 100644
+index 6287ecfa16fb21daf83ef6f660f4d3577a04301f..66c4638a9e994010e8e6273b3c106ed442f43720 100644
 --- a/crates/ardia-ui/src/window/caption_buttons.rs
 +++ b/crates/ardia-ui/src/window/caption_buttons.rs
 @@ -300,6 +300,9 @@ pub struct Placement {
  
  pub fn placement(platform: Platform, spot: Spot, maximized: bool, frame: WindowFrame) -> Placement {
      let sides = sides(platform, maximized, frame);
-+    if crate::savannah::caption::ON {
++    if crate::savannah::caption::on() {
 +        return crate::savannah::caption::placed(spot, sides.all());
 +    }
      match platform {
@@ -45,7 +45,7 @@ index 6287ecfa16fb21daf83ef6f660f4d3577a04301f..71ef5907eb9a373ca97b1806daeac50f
  
  pub fn wants_corner(platform: Platform, spot: Spot, frame: WindowFrame) -> bool {
 -    if platform == Platform::Linux {
-+    if platform == Platform::Linux || crate::savannah::caption::ON {
++    if platform == Platform::Linux || crate::savannah::caption::on() {
          !placement(platform, spot, false, frame).corner.is_empty()
      } else {
          spot.bare()
@@ -54,7 +54,7 @@ index 6287ecfa16fb21daf83ef6f660f4d3577a04301f..71ef5907eb9a373ca97b1806daeac50f
  
  pub fn caption_metrics_of(platform: Platform) -> Metrics {
 -    if platform == Platform::Linux {
-+    if crate::savannah::caption::ON {
++    if crate::savannah::caption::on() {
 +        crate::savannah::caption::metrics()
 +    } else if platform == Platform::Linux {
          LINUX_METRICS
@@ -65,15 +65,17 @@ index 6287ecfa16fb21daf83ef6f660f4d3577a04301f..71ef5907eb9a373ca97b1806daeac50f
  
  pub fn corner_metrics() -> Metrics {
 -    caption_metrics_of(platform())
-+    if crate::savannah::caption::ON { crate::savannah::caption::corner_metrics() } else { caption_metrics_of(platform()) }
++    if crate::savannah::caption::on() { crate::savannah::caption::corner_metrics() } else { caption_metrics_of(platform()) }
  }
  
  pub fn spot_metrics(frame: WindowFrame) -> Metrics {
-@@ -971,7 +976,7 @@ pub fn row_end_first(first_light: [f32; 2], sidebar_width: f32, count: usize) ->
+@@ -970,8 +975,8 @@ pub fn row_end_first(first_light: [f32; 2], sidebar_width: f32, count: usize) ->
+ }
  
  pub fn leading_overhang(platform: Platform, spot: Spot, frame: WindowFrame) -> f32 {
-     if platform != Platform::Linux {
+-    if platform != Platform::Linux {
 -        return 0.0;
++    if platform != Platform::Linux || crate::savannah::caption::on() {
 +        return crate::savannah::caption::overhang();
      }
      let placed = placement(platform, spot, false, frame);
@@ -82,7 +84,7 @@ index 6287ecfa16fb21daf83ef6f660f4d3577a04301f..71ef5907eb9a373ca97b1806daeac50f
      window: &mut Window,
      cx: &mut App,
  ) -> Vec<AnyElement> {
-+    if crate::savannah::caption::ON {
++    if crate::savannah::caption::on() {
 +        return crate::savannah::caption::bar(c, captions(platform, maximized, frame));
 +    }
      let Some(corner) = c.layout.caption_corner else {

@@ -53,6 +53,7 @@ const machine = windows
     }
   : {
       click: async (x, y) => run("xdotool", ["mousemove", x, y, "click", "1"]),
+      move: async (x, y) => run("xdotool", ["mousemove", x, y]),
       copy: async (text) => {
         const holder = spawn("xclip", ["-selection", "clipboard", "-i"], { env, stdio: ["pipe", "ignore", "inherit"] });
         holder.stdin.end(text);
@@ -302,10 +303,22 @@ await check("the page's menu has Reload Every", async () => {
   assert.ok(changed > 5000, `no menu: only ${changed} pixels changed`);
 });
 
-// Where the window opens on the screen of GitHub's machine, which is 1440 by 900.
-const WINDOW = { left: 80, top: 13, right: 1360 };
+/** Where the window is on the screen. On Linux its shadow is a part of it, which it tells the desktop. */
+function onScreen() {
+  // Where it opens on GitHub's machine, whose screen is 1440 by 900.
+  if (windows) return { left: 80, top: 13, right: 1360 };
+  const [active] = String(run("xprop", ["-root", "_NET_ACTIVE_WINDOW"])).match(/0x[0-9a-f]+/);
+  const told = String(run("xwininfo", ["-id", active]));
+  const number = (name) => Number(told.match(new RegExp(`${name}:\\s+(-?\\d+)`))[1]);
+  const shadow = String(run("xprop", ["-id", active, "_GTK_FRAME_EXTENTS"])).match(/\d+/g) ?? [0, 0, 0];
+  const [left, right, top] = shadow.map(Number);
+  const x = number("Absolute upper-left X");
+  return { left: x + left, top: number("Absolute upper-left Y") + top, right: x + number("Width") - right };
+}
+const WINDOW = onScreen();
+console.log("the window is at", WINDOW);
 const at = (x, y) => [String(x), String(WINDOW.top + y)];
-if (windows) await check("the page's corners are round, and the frame around it is seen through them", async () => {
+await check("the page's corners are round, and the frame around it is seen through them", async () => {
   await machine.move("900", "400");
   await sleep(1000);
   const seen = await shoot("window-rested");
@@ -324,7 +337,7 @@ if (windows) await check("the page's corners are round, and the frame around it 
   }
   return `at ${left} and ${right}, ${foot}`;
 });
-if (windows) await check("the window's buttons come at its top edge, over a page that stays still, and leave again", async () => {
+await check("the window's buttons come at its top edge, over a page that stays still, and leave again", async () => {
   await machine.move("900", "400");
   await sleep(1000);
   const page = await shoot("window-rested");
@@ -347,7 +360,7 @@ if (windows) await check("the window's buttons come at its top edge, over a page
   assert.ok(left < 200, `they stayed: ${left} pixels differ`);
   return `${came} pixels changed`;
 });
-if (windows) await check("a sidebar on the right has the window's buttons in its first row, and a menu for the rest", async () => {
+await check("a sidebar on the right has the window's buttons in its first row, and a menu for the rest", async () => {
   const left = await shoot("window-left");
   await ask("settings.set", { values: { sidebarSide: "right" } });
   await sleep(1500);
