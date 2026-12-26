@@ -198,13 +198,6 @@ jobs:
         run: |
           gh api -H 'Accept: application/vnd.github.raw' "repos/$GITHUB_REPOSITORY/contents/savannah/release/ahead.sh?ref=$GITHUB_SHA" >"$RUNNER_TEMP/ahead.sh"
           bash "$RUNNER_TEMP/ahead.sh" "$PLATFORM"
-      - if: runner.os == 'Linux'
-        name: Start installing Linux build and runtime dependencies
-        run: |
-          nohup bash -c 'sudo apt-get update && sudo apt-get install -y build-essential libxcb1-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libfontconfig-dev libfreetype-dev libasound2-dev libssl-dev lld mold zstd xvfb xauth dbus-x11 libgtk-3-0t64 libnss3 libgbm1 libxss1 \
-            mesa-vulkan-drivers openbox xdotool xclip imagemagick xdg-utils desktop-file-utils fonts-noto-color-emoji
-            echo $? >"$RUNNER_TEMP/apt.done"' >"$RUNNER_TEMP/apt.log" 2>&1 </dev/null &
-          echo $! >"$RUNNER_TEMP/apt.pid"
       - name: Keep source files byte-identical on Windows
         if: runner.os == 'Windows'
         run: |
@@ -268,10 +261,16 @@ jobs:
           wait $bun
       - if: runner.os == 'Linux'
         name: Wait for the Linux dependencies
+        id: apt
         run: |
-          timeout 600 tail --pid="$(cat "$RUNNER_TEMP/apt.pid")" -f /dev/null
-          cat "$RUNNER_TEMP/apt.log"
-          test "$(cat "$RUNNER_TEMP/apt.done")" = 0
+          for _ in {1..1800}; do [[ ! -f "$RUNNER_TEMP/ahead/apt.done" ]] || break; sleep 0.5; done
+          cat "$RUNNER_TEMP/ahead/apt.log"
+          test "$(cat "$RUNNER_TEMP/ahead/apt.done")" = 0
+          for made in "$RUNNER_TEMP"/ahead/kept-apt-*.tar; do [[ ! -f "$made" ]] || echo "made=$made" >>"$GITHUB_OUTPUT"; done
+      - if: steps.apt.outputs.made && !env.SIGN
+        name: Keep them for the next run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { path: "${{ steps.apt.outputs.made }}", archive: false, retention-days: 14, overwrite: true }
       # A push that changes nothing the app is made of gets the one that was compiled before, and tests that.
       - if: runner.os != 'macOS' && !env.SIGN
         name: Was this very app compiled before
@@ -553,7 +552,8 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "$RESULTS"
-          [[ ! "$RESULTS" =~ failure|cancelled ]]
+          # Not a list of what is bad: a Mac GitHub never found was called "abandoned".
+          for result in $RESULTS; do [[ "$result" == success || "$result" == skipped ]] || exit 1; done
 
   candidates:
     name: Verify release candidates

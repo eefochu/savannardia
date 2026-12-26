@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # On GitHub's machines, before anything else: starts fetching what takes long, and leaves it running beside the rest.
-#   ahead.sh PLATFORM   Rust as rust-toolchain.toml names it, and unless this is a release what cargo made of main
+#   ahead.sh PLATFORM   Rust as rust-toolchain.toml names it, unless this is a release what cargo made of main, and on
+#                       Linux Ubuntu's packages
 # The workflow gets this file by itself, before the checkout. Each part leaves NAME.log and, at its end, its exit code in
 # NAME.done, in $RUNNER_TEMP/ahead. warm.sh waits for the second and puts it in its place.
 set -euo pipefail
@@ -20,6 +21,27 @@ rust() {
   rustc --version
 }
 
+fetch() { curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/$repo/actions/artifacts/$1/zip"; }
+
+# Ubuntu's mirror took 8 minutes once. So what it gave is kept for the runs on the same image, which ask it for nothing.
+apt() {
+  local kept id needed=(build-essential libxcb1-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev
+    libfontconfig-dev libfreetype-dev libasound2-dev libssl-dev lld mold zstd xvfb xauth dbus-x11 libgtk-3-0t64 libnss3 libgbm1 libxss1
+    mesa-vulkan-drivers openbox xdotool xclip imagemagick xdg-utils desktop-file-utils fonts-noto-color-emoji)
+  # Not installed here: our .deb has to ask for them.
+  local later=(libsecret-1-0 pkexec libegl1)
+  kept="kept-apt-${ImageVersion:?}-$(echo "${needed[*]} ${later[*]}" | sha256sum | cut -c1-12).tar"
+  if [[ -z "${SIGN:-}" ]]; then
+    id=$(gh api "$repo/actions/artifacts?name=$kept&per_page=100" --jq '
+      [.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)][0].id // empty') || id=
+    if [[ -n "$id" ]] && fetch "$id" | sudo tar -xf - -C / && sudo apt-get install -y --no-download "${needed[@]}"; then return; fi
+  fi
+  sudo apt-get -o Acquire::Retries=3 update
+  sudo apt-get -o Acquire::Retries=3 install -y "${needed[@]}"
+  sudo apt-get -o Acquire::Retries=3 install -y --download-only "${later[@]}"
+  sudo tar -cf "$at/$kept" -C / --exclude=partial --exclude=lock var/cache/apt/archives var/lib/apt/lists
+}
+
 warm() {
   local id sha file _
   # The newest that main made, or a seed of this branch. A fork's pull request can leave things here under any name.
@@ -37,7 +59,7 @@ warm() {
   for _ in 1 2; do
     rm -rf "$at/files"
     mkdir "$at/files"
-    if curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/$repo/actions/artifacts/$id/zip" | zstd -dc | $tar -xf - -C "$at/files"; then
+    if fetch "$id" | zstd -dc | $tar -xf - -C "$at/files"; then
       echo "from the run of $sha"
       return
     fi
@@ -57,4 +79,5 @@ beside() {
   ) >"$at/$1.log" 2>&1 </dev/null &
 }
 beside rust
+if [[ $RUNNER_OS == Linux ]]; then beside apt; fi
 if [[ -z "${SIGN:-}" ]]; then beside warm; fi

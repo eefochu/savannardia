@@ -58,6 +58,13 @@ test("a draft is only made when GitHub said there is none", (t) => {
   }
 });
 
+test("everything passed only when nothing did anything else", (t) => {
+  const { text } = script("$RESULTS");
+  const status = (RESULTS) => spawnSync("bash", ["-e", "-c", text], { env: { ...process.env, RESULTS } }).status;
+  assert.equal(status("skipped success success"), 0);
+  for (const result of ["failure", "cancelled", "abandoned", "timed_out"]) assert.notEqual(status(`success ${result} success`), 0, result);
+});
+
 test("nothing from outside is put into a script, and every action is one exact version", () => {
   assert.ok(scripts.length > 20);
   for (const { text } of scripts) assert.doesNotMatch(text, /\$\{\{/);
