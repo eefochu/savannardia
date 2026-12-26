@@ -353,6 +353,13 @@ await check("the page's corners are round, and the frame around it is seen throu
   clean(seen, left, top + 1);
   return `at ${left} and ${right}, ${top + 1} and ${foot}`;
 });
+await check("the lines of the sidebar's own button are one pixel wide", async () => {
+  const seen = await shoot("window-rested");
+  // Under the lines for the tabs in it there are only its sides and the one between.
+  const row = Array.from({ length: 30 }, (_, x) => color(seen, WINDOW.left + 48 + x, WINDOW.top + 25)[1]);
+  const lines = row.flatMap((green, x) => (Math.abs(green - row[0]) > 6 ? [x] : []));
+  assert.deepEqual(lines.map((x) => x - lines[0]), [0, 5, 13], `its row is ${row}`);
+});
 await check("the window's buttons come at its top edge, over a page that stays still, and leave again", async () => {
   await machine.move("900", "400");
   await sleep(1000);
