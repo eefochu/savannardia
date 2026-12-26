@@ -83,4 +83,6 @@ plugin writes it. Unknown keys are kept by both.
 - One cargo at a time; this Mac has 16 GB. Only `quick` runs beside it, with under 300 MB. `savannah.sh` queues the
   rest across all worktrees. Run any other cargo
   through the same queue: `AC_CARGO_BUILD_SLOTS=1 build/tree/scripts/agent/locked cargo -- cargo ...`
+- Check a Mac build on this Mac: `./savannah.sh mac`. GitHub does it on every push too, but its free Macs can take
+  10 minutes to start, so don't wait for them to know whether it works.
 - Commits carry no agent attribution lines (Ardia's rule, kept).
