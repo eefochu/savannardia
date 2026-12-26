@@ -23,14 +23,15 @@ test("an empty file gives Savannah's defaults", () => {
   assert.equal(Object.keys(settings.spoof.features).length, 13);
 });
 
-test("every switch is on until turned off, under the name native code reads", () => {
-  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-  const native = read("../src/theme.rs");
+test("every switch but Savannah's new tab bar is on until turned off, under the name native code reads", () => {
+  const text = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const native = text("../src/theme.rs");
   const ofPrograms = { terminalNeverAsks: ["../terminal/Agents.swift", "../terminal/program/src/agents.rs"] };
   for (const name of SWITCHES) {
-    assert.deepEqual([readSettings({})[name], readSettings({ [name]: false })[name]], [true, false]);
-    for (const path of ofPrograms[name] ?? []) assert.ok(read(path).includes(`"${name}"`), `${path} ${name}`);
-    if (!ofPrograms[name] && name !== "terminal") assert.ok(native.includes(`flag("${name}")`), name);
+    const read = [{}, { [name]: true }, { [name]: false }].map((doc) => readSettings(doc)[name]);
+    assert.deepEqual(read, [name !== "newTabBar", true, false], name);
+    for (const path of ofPrograms[name] ?? []) assert.ok(text(path).includes(`"${name}"`), `${path} ${name}`);
+    if (!ofPrograms[name] && name !== "terminal" && name !== "newTabBar") assert.ok(native.includes(`flag("${name}")`), name);
   }
 });
 

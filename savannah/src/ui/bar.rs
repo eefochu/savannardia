@@ -53,6 +53,11 @@ pub fn on() -> bool {
     super::on(|savannah| savannah.new_tab_bar)
 }
 
+/// Whether ⌘T opens a bar whatever Ardia's own setting says.
+pub fn opens() -> bool {
+    super::on(|savannah| !savannah.new_tab_picked)
+}
+
 thread_local! {
     /// How many rows the bar that was opened last began with.
     static BEGAN_WITH: Cell<usize> = const { Cell::new(0) };

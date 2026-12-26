@@ -39,8 +39,11 @@ pub struct Settings {
     pub pop_ups: bool,
     /// Pop-ups and the new tab bar come in on a spring.
     pub pop_in: bool,
-    /// ⌘T opens an empty bar in the middle of the page.
+    /// ⌘T opens Savannah's own bar, an empty one. Until it is picked, it is Ardia's expanded one.
     pub new_tab_bar: bool,
+    /// Whether something else was picked, and so Ardia's settings say what ⌘T opens. Before that it is a bar,
+    /// also where an older version saved Ardia's page as if it had been picked.
+    pub new_tab_picked: bool,
     /// What stands under it before anything is typed.
     pub start_pages: StartPages,
     /// How far over the page's middle the bar stands, in hundredths of the page,
@@ -171,10 +174,11 @@ impl Settings {
             tinted_glass: flag("tintedGlass"),
             pop_ups: flag("popUps"),
             pop_in: flag("popIn"),
-            new_tab_bar: flag("newTabBar"),
+            new_tab_bar: doc.get("newTabBar") == Some(&json!(true)),
+            new_tab_picked: doc.get("newTabBar") == Some(&json!(false)),
             start_pages: StartPages::from_json(doc),
             long_address: flag("longAddress"),
-            bar_lift: number("barLift", 0.0, 35.0, 0.0),
+            bar_lift: number("barLift", 0.0, 35.0, 13.0),
             bar_width: number("barWidth", 440.0, 960.0, 640.0),
             address_width: number("addressWidth", 380.0, 900.0, 500.0),
             glass_color: number("glassColor", 0.0, 200.0, 100.0),
@@ -369,8 +373,9 @@ pub fn follow(patch: &[(String, Value)], from_sync: bool) {
     if from_sync || !OPENED.load(Ordering::Relaxed) {
         return;
     }
+    let now = get();
     if let Some(ours) = bar_after(patch)
-        && ours != get().new_tab_bar
+        && (if ours { !now.new_tab_bar } else { !now.new_tab_picked })
     {
         update(|doc| {
             doc.insert("newTabBar".to_owned(), json!(ours));
@@ -573,6 +578,7 @@ mod tests {
                     "glassSolid" => float(settings.glass_solid),
                     "terminalWidth" => float(settings.terminal_width),
                     "loadingGlow" => json!(settings.loading_glow),
+                    "newTabBar" => json!(settings.new_tab_bar),
                     "terminal" => json!(settings.terminal),
                     "startPages" => json!(format!("{:?}", settings.start_pages).to_lowercase()),
                     other => panic!("{other} isn't compared"),
@@ -697,6 +703,18 @@ mod tests {
         assert_eq!(after(&[("newTabOpens", "page")]), Some(false));
         assert_eq!(after(&[opens]), None);
         assert_eq!(after(&[("theme", "dark")]), None);
+    }
+
+    #[test]
+    fn a_new_tab_is_ardias_bar_a_little_over_the_middle_until_another_is_picked() {
+        let read = |doc: Value| {
+            let settings = Settings::from_json(&doc);
+            (settings.new_tab_bar, settings.new_tab_picked)
+        };
+        assert_eq!(read(json!({})), (false, false));
+        assert_eq!(read(json!({ "newTabBar": true })), (true, false));
+        assert_eq!(read(json!({ "newTabBar": false })), (false, true));
+        assert_eq!(Settings::default().bar_lift, 13.0);
     }
 
     #[test]
