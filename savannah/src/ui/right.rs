@@ -2,6 +2,9 @@
 //! are in it and always there. Back and forward stand close before them, and what there is no room for is in
 //! the menu behind ». `right_width.rs` is how wide it is.
 
+use std::collections::HashMap;
+
+use ardia_state::WindowId;
 use ardia_state::commands::Command;
 use ardia_state::model::EffectiveLayout;
 use ardia_theme::layout::lights;
@@ -30,6 +33,17 @@ const BADGE: f32 = 34.0;
 const NAME_GAP: f32 = 4.0;
 
 const MORE: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5L6.5 7 3 10.5M7.5 3.5L11 7l-3.5 3.5"/></svg>"##;
+
+crate::window::forget::window_state! {
+    static WIDTHS: HashMap<WindowId, f32>;
+}
+
+/// Whether the sidebar has another width than when the selected tab was drawn last. Ardia draws what is under that
+/// tab as wide as the row was in the picture before, so there must be one more, or it stays as it was.
+pub fn resized(c: &Chrome) -> bool {
+    let width = c.layout.sidebar_width;
+    WIDTHS.with_borrow_mut(|widths| widths.insert(c.window.id.clone(), width)).is_some_and(|before| before != width)
+}
 
 /// How wide the window's buttons are together: none where a Linux desktop puts a title bar over the window,
 /// and otherwise those the desktop has.

@@ -386,6 +386,12 @@ await check("a sidebar on the right has the window's buttons in its first row, a
   await sleep(1500);
   const right = await shoot("window-right");
   assert.ok(difference(left, right) > 100_000, "the sidebar did not change sides");
+  // Under the selected tab it is lighter than the sidebar, as far as the row goes.
+  const lighter = (inset) => {
+    const green = (x, y) => color(right, x, WINDOW.top + y)[1];
+    return Array.from({ length: 200 }, (_, row) => row + 100).filter((y) => green(WINDOW.right - inset, y) - green(WINDOW.right - 5, y) > 4).length;
+  };
+  assert.ok(lighter(150) > 20 && lighter(25) === lighter(150), `the selected tab is not as wide as its row: ${lighter(150)}, ${lighter(25)}`);
   await machine.click(...at(WINDOW.right - 280 + 127, 24));
   const menu = difference(right, await shoot("window-right-menu"));
   await machine.escape();
