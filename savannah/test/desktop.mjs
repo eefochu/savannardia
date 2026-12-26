@@ -428,6 +428,8 @@ await check("the settings show in the window", async () => {
   return notes.join("; ");
 });
 await check("the new tab bar", async () => {
+  // Out of the bar's way, or a button in it is lit in one picture and not in the next.
+  await machine.move("900", "760");
   await command("newTab");
   const first = await shoot("new-tab-bar");
   // It keeps the colours it was opened with.
