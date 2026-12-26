@@ -26,6 +26,8 @@ fetch() { curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API
 # The same in eight parts side by side, of SIZE bytes in all: GitHub's store is slow for each, not for all of them.
 in_parts() {
   local id=$1 size=$2 part each url pids=()
+  # Windows is slower at eight: two minutes, where one took half of one.
+  if [[ $RUNNER_OS == Windows ]]; then fetch "$id"; return; fi
   url=$(curl -fsS --retry 2 -o /dev/null -w '%{redirect_url}' -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/$repo/actions/artifacts/$id/zip")
   [[ -n "$url" ]]
   part=$((size / 8 + 1))
