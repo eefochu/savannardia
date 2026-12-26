@@ -23,6 +23,23 @@ rust() {
 
 fetch() { curl -fsSL --retry 2 -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/$repo/actions/artifacts/$1/zip"; }
 
+# The same in eight parts side by side, of SIZE bytes in all: GitHub's store is slow for each, not for all of them.
+in_parts() {
+  local id=$1 size=$2 part each url pids=()
+  url=$(curl -fsS --retry 2 -o /dev/null -w '%{redirect_url}' -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/$repo/actions/artifacts/$id/zip")
+  [[ -n "$url" ]]
+  part=$((size / 8 + 1))
+  rm -f "$at"/part-*
+  for each in {0..7}; do
+    curl -fsS --retry 3 -r "$((each * part))-$((each * part + part - 1))" -o "$at/part-$each" "$url" & pids+=($!)
+  done
+  for each in {0..7}; do
+    wait "${pids[$each]}" || return 1
+    cat "$at/part-$each"
+    rm "$at/part-$each"
+  done
+}
+
 # Ubuntu's mirror took 8 minutes once. So what it gave is kept for the runs on the same image, which ask it for nothing.
 apt() {
   local kept id needed=(build-essential libxcb1-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev
@@ -43,13 +60,13 @@ apt() {
 }
 
 warm() {
-  local id sha file _
+  local id sha size file _
   # The newest that main made, or a seed of this branch. A fork's pull request can leave things here under any name.
-  read -r id sha < <(gh api "$repo/actions/artifacts?name=$name&per_page=100" --jq '
+  read -r id sha size < <(gh api "$repo/actions/artifacts?name=$name&per_page=100" --jq '
     [.artifacts[] | select(.expired | not) | .workflow_run as $run
       | select($run.head_repository_id == $run.repository_id)
       | select($run.head_branch == "main" or $run.head_branch == env.GITHUB_REF_NAME)]
-    | sort_by(.created_at) | last // empty | "\(.id) \(.workflow_run.head_sha)"' | tr -d '\r') || { echo "main has made nothing yet"; return 1; }
+    | sort_by(.created_at) | last // empty | "\(.id) \(.workflow_run.head_sha) \(.size_in_bytes)"' | tr -d '\r') || { echo "main has made nothing yet"; return 1; }
   # What is kept for others starts from nothing when Ardia moves, so what is no longer used doesn't pile up.
   if [[ -n "${KEEP_WARM:-}" ]]; then
     for file in Cargo.lock rust-toolchain.toml version.env; do
@@ -59,7 +76,7 @@ warm() {
   for _ in 1 2; do
     rm -rf "$at/files"
     mkdir "$at/files"
-    if fetch "$id" | zstd -dc | $tar -xf - -C "$at/files"; then
+    if in_parts "$id" "$size" | zstd -dc | $tar -xf - -C "$at/files"; then
       echo "from the run of $sha"
       return
     fi
