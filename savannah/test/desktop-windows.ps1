@@ -75,6 +75,12 @@ if ($Part -eq 'window') {
     exit
 }
 
+# Settings a person had before, with a key this version doesn't know.
+$settings = "$work\savannardia\savannah.json"
+if (!(Test-Path $settings)) {
+    New-Item -ItemType Directory (Split-Path $settings) -Force | Out-Null
+    '{"kept":"from before"}' | Set-Content $settings -Encoding utf8NoBOM
+}
 $env:LOCALAPPDATA, $local = $work, $env:LOCALAPPDATA
 Start-Process "$app\Savannardia.exe"
 $env:LOCALAPPDATA = $local
@@ -94,6 +100,6 @@ Is 'with all it put here' {
     foreach ($path in $left) { Note "      left: $path $(if ($path -eq $app) { (Get-ChildItem $app -Recurse -Force | Select-Object -Last 5).FullName })" }
     !$left -and !(Get-ItemProperty $login).savannardia -and !(Get-ItemProperty 'HKCU:\Software\RegisteredApplications').Savannardia -and !(Entry)
 }
-Is 'the profile stays' { Test-Path "$work\savannardia\savannah.json" }
+Is 'the profile stays' { (Test-Path $settings) -and ($Part -ne 'upgrade' -or (Get-Content $settings -Raw | ConvertFrom-Json).kept -eq 'from before') }
 Is 'a stock Ardia is still as it was' { Stock }
 if ($script:failed) { throw 'Some checks failed (above)' }
