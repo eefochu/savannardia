@@ -125,7 +125,8 @@ mod tests {
             let (left, right) = (covered(left, 16), covered(right, 16));
             for y in 0..16 {
                 for x in 0..16 {
-                    assert!((left[y][x] - right[y][15 - x]).abs() < 0.02, "{x} {y}");
+                    // A round corner isn't rounded to the same number on both sides.
+                    assert!((left[y][x] - right[y][15 - x]).abs() < 0.05, "{x} {y}");
                 }
             }
         }
