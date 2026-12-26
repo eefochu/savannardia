@@ -9,6 +9,8 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/savannah-test.XXXXXX")"
 trap 'chmod -R u+w "$work"; rm -rf "$work"' EXIT
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@localhost GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@localhost
 export GIT_CONFIG_GLOBAL=/dev/null
+# Git tidies up in the background now and then, and would still write in a folder that is being removed.
+export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=gc.auto GIT_CONFIG_VALUE_0=0 GIT_CONFIG_KEY_1=maintenance.auto GIT_CONFIG_VALUE_1=false
 ardia="$work/ardia" ours="$work/ours"
 
 ok() { printf '  ok  %s\n' "$1"; }
