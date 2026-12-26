@@ -11,7 +11,8 @@ const has = (program) => { try { execFileSync(program, ["--version"], { stdio: "
 test("only a file whose contents differ is newer than what was compiled", (t) => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "savannah-warm-")));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@localhost", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@localhost" };
+  // On GitHub's machines there is one with the real files in it, which are not this test's to move.
+  const env = { ...process.env, RUNNER_TEMP: join(dir, "temp"), GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@localhost", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@localhost" };
   const put = (name, text) => { mkdirSync(dirname(join(dir, name)), { recursive: true }); writeFileSync(join(dir, name), text); };
   const commit = () => {
     for (const at of [dir, join(dir, "build/tree")]) {
