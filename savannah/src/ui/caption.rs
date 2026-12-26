@@ -173,7 +173,7 @@ pub fn below(page: impl IntoElement, layout: &ChromeLayout) -> AnyElement {
         return page.into_any_element();
     }
     let seen = layout.page();
-    let round = if layout.toolbar > 0.0 { 0.0 } else { layout.frame.radius };
+    let round = if layout.toolbar > 0.0 { 0.0 } else { super::round_page::behind(layout.frame.radius) };
     let covered = Rect { y: seen.y - drop, h: drop, ..seen };
     div()
         .place_at(Rect::new(0.0, 0.0, layout.width, layout.height))

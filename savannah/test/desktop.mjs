@@ -318,6 +318,15 @@ function onScreen() {
 const WINDOW = onScreen();
 console.log("the window is at", WINDOW);
 const at = (x, y) => [String(x), String(WINDOW.top + y)];
+/** At a page's top left corner there is only the page and the frame, and nothing of the card behind the page. */
+function clean(seen, left, top) {
+  const near = (one, other) => one.every((part, index) => Math.abs(part - other[index]) < 6);
+  for (let y = top; y < top + 10; y++)
+    for (let x = left; x < left + 10; x++) {
+      const pixel = color(seen, x, y);
+      assert.ok(near(pixel, color(seen, left - 3, y)) || near(pixel, color(seen, left + 14, y)), `at ${x}, ${y} is ${pixel}`);
+    }
+}
 let pageLeft = 0;
 await check("the page's corners are round, and the frame around it is seen through them", async () => {
   await machine.move("900", "400");
@@ -337,16 +346,11 @@ await check("the page's corners are round, and the frame around it is seen throu
     assert.ok(same(edge + 5 * inward, foot - 5) && same(edge + 12 * inward, foot), `cut too far at ${edge}, ${foot}`);
   }
   pageLeft = left;
-  // At a corner there is only the page and the frame, and nothing of the card behind the page.
   let top = row;
   const frame = (y) => color(seen, left - 3, y);
   const near = (one, other) => one.every((part, index) => Math.abs(part - other[index]) < 6);
   while (top > WINDOW.top && !near(color(seen, middle, top), frame(top))) top--;
-  for (let y = top + 1; y <= top + 10; y++)
-    for (let x = left; x < left + 10; x++) {
-      const pixel = color(seen, x, y);
-      assert.ok(near(pixel, frame(y)) || near(pixel, color(seen, left + 14, y)), `at ${x}, ${y} is ${pixel}`);
-    }
+  clean(seen, left, top + 1);
   return `at ${left} and ${right}, ${top + 1} and ${foot}`;
 });
 await check("the window's buttons come at its top edge, over a page that stays still, and leave again", async () => {
@@ -370,6 +374,7 @@ await check("the window's buttons come at its top edge, over a page that stays s
   const beside = color(buttons, pageLeft - 3, WINDOW.top + 34);
   const like = (x) => color(buttons, x, WINDOW.top + 34).every((part, index) => Math.abs(part - beside[index]) < 24);
   assert.ok(like(pageLeft) && !like(pageLeft + 12), "the page is square under the buttons");
+  clean(buttons, pageLeft, WINDOW.top + 34);
   assert.ok(moved < 200, `the page moved: ${moved} pixels changed`);
   assert.ok(difference(buttons, close, { bottom: WINDOW.top + 34 }) > 1000, "the close button is not red under the pointer");
   assert.ok(left < 200, `they stayed: ${left} pixels differ`);

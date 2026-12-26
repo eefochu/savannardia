@@ -69,10 +69,10 @@ pub fn card<E: Styled>(card: E, c: &Chrome, colour: Hsla) -> E {
 }
 
 /// How round the part of a page is that something drawn over it takes, in pixels. The engine takes every pixel the
-/// curve touches, and the card would show in those that are hardly covered.
+/// curve touches, on Linux most of all, and the card would show in those that are hardly covered.
 pub fn hole(round: f64) -> f64 {
     let round = round.max(0.0);
-    if cfg!(test) || round == 0.0 { round } else { round + 1.0 }
+    if cfg!(test) || round == 0.0 { round } else { round + if cfg!(target_os = "linux") { 2.0 } else { 1.0 } }
 }
 
 /// Cuts the corners out of the page it is laid over.
