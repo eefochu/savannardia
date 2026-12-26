@@ -1,5 +1,18 @@
 On Linux and Windows those buttons are out of sight until the pointer is at the top edge. The page's card goes down for them, and the page in it is covered and not made smaller.
 
+diff --git a/crates/ardia-ui/src/content/held_viewport.rs b/crates/ardia-ui/src/content/held_viewport.rs
+index 0f35cca2510fe9010fef62132513a0e4f8bcd335..9fe8fef28f06706a511089c564d0526ff4e20e8a 100644
+--- a/crates/ardia-ui/src/content/held_viewport.rs
++++ b/crates/ardia-ui/src/content/held_viewport.rs
+@@ -269,7 +269,7 @@ pub(crate) struct AttachPane {
+ impl AttachPane {
+     pub(crate) fn configure(&self, view: &Option<gpui::NativeView>, clip: bool, shift: bool) {
+         if let Some(v) = view {
+-            v.set_round_visible_clip(clip && self.clipped);
++            v.set_round_visible_clip(clip && (self.clipped || crate::savannah::caption::dropped() > 0.0));
+             let off = if shift {
+                 self.placed.resting_offset()
+             } else {
 diff --git a/crates/ardia-ui/src/window/browser_window.rs b/crates/ardia-ui/src/window/browser_window.rs
 index b78d51661d5f311f522e4564a8ddbc8ea37df248..e27cd2e8aa74085331257f176ef0c355cc8eb909 100644
 --- a/crates/ardia-ui/src/window/browser_window.rs

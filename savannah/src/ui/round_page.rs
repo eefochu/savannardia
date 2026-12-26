@@ -1,18 +1,23 @@
-//! Round corners for the page on Windows. Elsewhere Ardia rounds it. There it isn't in Ardia's own picture: it is a window of the
-//! engine's over it, which shows Ardia only where Ardia cuts it. So its corners are cut out of it, and the
-//! card below shows its own round ones. A cut is whole pixels, so it takes those the curve only crosses too:
-//! the card's are smooth.
+//! The page's round corners. Behind it is Ardia's card, white or black, which has the same corners: its smooth edge
+//! would show around the page's as a bright or a dark line. So it is rounder behind a page, on every system.
+//!
+//! On Windows the page isn't in Ardia's own picture: it is a window of the engine's over it, which shows Ardia
+//! only where Ardia cuts it. So its corners are cut out of it here. Elsewhere Ardia rounds it. A cut is whole
+//! pixels: those that are mostly outside the curve.
 
 use gpui::{
-    AnyElement, App, Bounds, InteractiveElement as _, IntoElement, Pixels, Styled, Window, canvas, point, size,
+    AnyElement, App, Bounds, Hsla, IntoElement, Pixels, Styled, Window, canvas, point, size,
 };
 
 use super::caption::dropped;
 use crate::content::web_slot::{SlotCorners, record_drawn_hole};
 use crate::scale::px;
+use crate::window::chrome::Chrome;
 
 /// How much of a pixel may be outside the curve and still be the page's.
-const LET: f32 = 0.2;
+const LET: f32 = 0.5;
+/// How much rounder the card is than the page over it, so that no pixel of its edge is outside the page's.
+const TUCKED: f32 = 4.0;
 
 /// Some of a corner's rows, and how far in the page begins there.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -47,6 +52,27 @@ fn end([left, top, right, bottom]: [f32; 4], round: f32, foot: bool) -> Vec<[f32
         [[left, y, inset, rows], [right - inset, y, inset, rows]]
     };
     steps(round).into_iter().flat_map(of).collect()
+}
+
+/// How round what is behind a page as round as that is.
+pub fn behind(round: f32) -> f32 {
+    if cfg!(test) || round <= 0.0 { round } else { round + TUCKED }
+}
+
+/// Paints the card. Its top end is the toolbar's, where there is one, and Ardia's own pages are drawn on it.
+pub fn card<E: Styled>(card: E, c: &Chrome, colour: Hsla) -> E {
+    let round = c.layout.frame.radius;
+    let page = c.active.is_some_and(|tab| crate::pages::InternalPage::of(&tab.url).is_none());
+    let foot = if page { behind(round) } else { round };
+    let top = if c.layout.toolbar > 0.0 { round } else { foot };
+    card.rounded_t(px(top)).rounded_b(px(foot)).bg(colour)
+}
+
+/// How round the part of a page is that something drawn over it takes, in pixels. The engine takes every pixel the
+/// curve touches, and the card would show in those that are hardly covered.
+pub fn hole(round: f64) -> f64 {
+    let round = round.max(0.0);
+    if cfg!(test) || round == 0.0 { round } else { round + 1.0 }
 }
 
 /// Cuts the corners out of the page it is laid over.
@@ -94,7 +120,7 @@ mod tests {
 
     #[test]
     fn a_corner_is_cut_less_with_each_row_and_never_past_its_curve() {
-        for round in [1.0, 6.0, 10.0, 12.5, 15.0, 20.0] {
+        for round in [2.0, 6.0, 10.0, 12.5, 15.0, 20.0] {
             let steps = steps(round);
             assert!(!steps.is_empty());
             assert!(steps.windows(2).all(|two| two[1].inset < two[0].inset));

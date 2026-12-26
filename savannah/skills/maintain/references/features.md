@@ -24,7 +24,7 @@ noted. If this list and the folders disagree, the folders are right: fix the lis
 | AI terminal | `../terminal.rs`, `../terminal_drawn.rs`, `terminal.rs`, `terminal.swift`, `terminal/` | `80-terminal` | `terminal`, `terminalWidth`, `terminalAgents`, `terminalNeverAsks` |
 | Linux and Windows: the window's buttons, out of sight | `caption.rs` | `97-caption-buttons`, `98-caption-reveal` | none on Windows, Ardia's on Linux: window buttons |
 | Linux and Windows: the sidebar on the right | `right.rs`, `../right_width.rs` | `98-right-sidebar` | Ardia's: Sidebar on Right |
-| Windows: the page's round corners | `src/ui/round_page.rs` | `98-round-page` | Ardia's: Page frame |
+| The page's round corners, and no card showing at them | `round_page.rs` | `98-round-page` | Ardia's: Page frame |
 | Linux and Windows: the shadow of the tab you are on | `tab_shadow.rs` | `98-tab-shadow` | Ardia's: the selected tab's glow |
 | Linux and Windows: no outlines around tiles and fields, out of the box | none | `96-no-outlines` | Ardia's: Outlines around tiles and fields |
 | Spoof Mode | none | uses `45` and `50` | `spoof` |

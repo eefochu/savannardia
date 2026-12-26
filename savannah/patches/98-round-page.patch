@@ -1,7 +1,32 @@
-On Windows the page has round corners. It is a window of the engine's over Ardia's there, so they are cut out of it, and that window keeps its size when the card goes down.
+The card behind a page is a little rounder than it, or its edge would show around the page's corners, and what is drawn over a page takes only the pixels it mostly covers. On Windows the page has round corners too: it is a window of the engine's over Ardia's there, so they are cut out of it, and that window keeps its size when the card goes down.
 
+diff --git a/crates/ardia-ui/src/content/split_view.rs b/crates/ardia-ui/src/content/split_view.rs
+index d6cf4b062d99463602f5d4a21b57ab4f5866d74d..2fd70a7408bf8e12f340f7b5f050776b14b6e136 100644
+--- a/crates/ardia-ui/src/content/split_view.rs
++++ b/crates/ardia-ui/src/content/split_view.rs
+@@ -1350,9 +1350,8 @@ pub fn card_fill(
+ ) -> gpui::Stateful<gpui::Div> {
+     let split = c.active.and_then(|tab| c.state.split_of(tab.id.as_str()));
+     let Some(split) = split else {
+-        return card.bg(fill);
++        return crate::savannah::round_page::card(card, c, fill);
+     };
+-    let radius = c.layout.frame.radius;
+     let toolbar = c.layout.toolbar.max(0.0);
+     let page_h = (rect.h - toolbar).max(0.0);
+     let panes = card_panes(
+@@ -1371,8 +1370,7 @@ pub fn card_fill(
+             .top(px(pane.y))
+             .w(px(pane.w))
+             .h(px(pane.h))
+-            .rounded(px(radius))
+-            .bg(fill)
++            .map(|pane| crate::savannah::round_page::card(pane, c, fill))
+     }))
+ }
+ 
 diff --git a/crates/ardia-ui/src/content/web_slot.rs b/crates/ardia-ui/src/content/web_slot.rs
-index 7136a3d149b7864442303626e67eba0118ae628d..ebac0b487543a0d4e36143156397bfad2fbd43e3 100644
+index 7136a3d149b7864442303626e67eba0118ae628d..88dcd0192af0e7434d9e249a45c324b68e8eecd5 100644
 --- a/crates/ardia-ui/src/content/web_slot.rs
 +++ b/crates/ardia-ui/src/content/web_slot.rs
 @@ -79,7 +79,7 @@ impl PageSlots {
@@ -22,6 +47,26 @@ index 7136a3d149b7864442303626e67eba0118ae628d..ebac0b487543a0d4e36143156397bfad
      window: &mut Window,
      bounds: Bounds<Pixels>,
      radius: f32,
+@@ -754,7 +754,7 @@ fn has_area(bounds: Bounds<Pixels>) -> bool {
+ fn hole_radius(points: f32, ui_scale: f32, paint_scale: f32, device_scale: f32) -> f64 {
+     let radius = points * ui_scale * paint_scale * device_scale;
+     if radius.is_finite() {
+-        f64::from(radius.max(0.0))
++        crate::savannah::round_page::hole(f64::from(radius))
+     } else {
+         0.0
+     }
+@@ -827,8 +827,8 @@ pub fn placeholder(c: &Chrome, tab: &Tab, corners: SlotCorners) -> AnyElement {
+         .debug_selector(|| "web-placeholder".into())
+         .size_full()
+         .relative()
+-        .rounded_t(px(corners.top))
+-        .rounded_b(px(corners.bottom))
++        .rounded_t(px(crate::savannah::round_page::behind(corners.top)))
++        .rounded_b(px(crate::savannah::round_page::behind(corners.bottom)))
+         .bg(p.card)
+         .overflow_hidden()
+         .flex()
 @@ -943,6 +943,7 @@ pub(crate) fn web_slot(
                  .relative()
                  .child(page)
