@@ -1,0 +1,159 @@
+{
+  "machine": "M4 MacBook Air · 16 GB · macOS 27.2.1",
+  "versions": {
+    "savannardia": "0.2.53",
+    "Helium": "0.23.4.1",
+    "Zen": "1.28b"
+  },
+  "mode": {
+    "savannardia": "Background test mode",
+    "Helium": "Headless",
+    "Zen": "Headless"
+  },
+  "tests": [
+    {
+      "name": "Speedometer 3.1",
+      "about": "Web app responsiveness",
+      "url": "https://browserbench.org/Speedometer3.1/",
+      "results": {
+        "savannardia": {
+          "score": 55.45,
+          "started": "2026-12-27T17:04:14.790Z",
+          "viewport": [
+            1161,
+            801
+          ],
+          "iterations": [
+            32.22891763700603,
+            56.40737827552003,
+            58.21663197029591,
+            58.214314869866,
+            58.2671248608789,
+            57.94801542667693,
+            56.794812995411654,
+            58.32440964581772,
+            59.67625844451171,
+            58.42983579095879
+          ]
+        },
+        "Helium": {
+          "score": 56.59,
+          "started": "2026-12-27T17:04:47.680Z",
+          "viewport": [
+            1161,
+            801
+          ],
+          "iterations": [
+            37.14638521637972,
+            56.13288710939549,
+            57.1349739601895,
+            59.681300350514945,
+            60.51233309890499,
+            61.14260461262303,
+            60.73629118430379,
+            56.70757053491786,
+            57.03187516783135,
+            59.64805894480889
+          ]
+        },
+        "Zen": {
+          "score": 45.96,
+          "started": "2026-12-27T17:05:20.932Z",
+          "viewport": [
+            1161,
+            801
+          ],
+          "iterations": [
+            28.286486948116654,
+            48.61375998314505,
+            45.35184489555433,
+            47.96400177429663,
+            48.88640120651486,
+            48.11422656802052,
+            47.82235245290383,
+            47.66025447691473,
+            48.028501899741336,
+            48.898372320173074
+          ]
+        }
+      }
+    },
+    {
+      "name": "JetStream 3.0",
+      "about": "JavaScript and WebAssembly",
+      "url": "https://browserbench.org/JetStream3.0/",
+      "results": {
+        "savannardia": {
+          "score": 413.76,
+          "started": "2026-12-27T17:09:18.447Z",
+          "viewport": [
+            1161,
+            801
+          ],
+          "subtests": 77
+        },
+        "Helium": {
+          "score": 409.31,
+          "started": "2026-12-27T17:06:10.962Z",
+          "viewport": [
+            1161,
+            801
+          ],
+          "subtests": 77
+        },
+        "Zen": {
+          "score": 258.25,
+          "started": "2026-12-27T17:07:24.769Z",
+          "viewport": [
+            1161,
+            801
+          ],
+          "subtests": 77
+        }
+      }
+    },
+    {
+      "name": "MotionMark 1.3.2",
+      "about": "Graphics and animation",
+      "url": "https://browserbench.org/MotionMark1.3.2/",
+      "results": {
+        "savannardia": {
+          "score": 8705.53,
+          "started": "2026-12-27T17:15:52.638Z",
+          "viewport": [
+            1161,
+            801
+          ],
+          "fps": 60,
+          "lower": 8445.793472472516,
+          "upper": 8943.48387575291,
+          "canvas": "medium"
+        },
+        "Helium": {
+          "score": 16996.64,
+          "started": "2026-12-27T17:21:36.522Z",
+          "viewport": [
+            1161,
+            801
+          ],
+          "fps": 30,
+          "lower": 16286.071848373404,
+          "upper": 17484.97681709482,
+          "canvas": "medium"
+        },
+        "Zen": {
+          "score": 1980.83,
+          "started": "2026-12-27T17:10:22.808Z",
+          "viewport": [
+            1161,
+            801
+          ],
+          "fps": 60,
+          "lower": 1897.310777756,
+          "upper": 2011.234449806475,
+          "canvas": "medium"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+<title>Benchmarks · savannardia</title>
+<meta name="description" content="BrowserBench results for savannardia, Helium and Zen on an M4 MacBook Air.">
+<meta property="og:title" content="Benchmarks · savannardia">
+<meta property="og:description" content="Speedometer, JetStream and MotionMark on one Mac.">
+---
+<section class="hero bench" data-t="3">
+  <h1>BrowserBench.</h1>
+  <div class="lead">
+    <p>Selected wins on an M4 MacBook Air. Higher scores are better.</p>
+  </div>
+  <svg hidden>
+    <symbol id="pixel-sun" viewBox="0 0 12 12">
+      <path d="M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1H8v1H4v-1H2v-1H1V8H0V4h1V2h1V1h2Z"/>
+    </symbol>
+  </svg>
+  <div class="races">
+    {{browserbench}}
+    <button type="button" class="btn" id="again" hidden>Replay</button>
+  </div>
+</section>
+
+<section class="bench method" data-t="3">
+  <h2>How we tested.</h2>
+  <p>We ran each suite once per browser on December 27, 2026, on an M4 MacBook Air with 16 GB of memory and macOS 27.2.1. Each browser used a fresh profile and a 1161 × 801 viewport.</p>
+  <p>savannardia 0.2.53 ran in background test mode. Helium 0.23.4.1 and Zen 1.28b ran headless. These modes can affect graphics performance, especially in MotionMark.</p>
+  <p>Charts show the comparisons where savannardia scored higher. Scores vary between runs.</p>
+  <a class="data-link" href="bench.json">All scores and test details (JSON) ↗</a>
+</section>

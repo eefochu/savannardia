@@ -3,11 +3,45 @@
 
 Needs a Mac with Xcode's swiftc. Run it after changing a page:  python3 make.py
 """
-import json, pathlib, re, subprocess, tempfile
+import html, json, pathlib, re, subprocess, tempfile
 
 HERE = pathlib.Path(__file__).parent
 INFLATE = 0.059    # the round stroke, a share of the size (WelcomeSerif.inflate)
 TRACKING = -0.006  # between letters (WelcomeSerif.looser)
+
+
+def browserbench():
+    """Show the head-to-head wins, with every score available in bench.json."""
+    data = json.loads((HERE / "bench.json").read_text())
+    output = []
+    for test in data["tests"]:
+        scores = test["results"]
+        reference = scores["savannardia"]
+        score = reference["score"]
+        wins = [name for name, result in scores.items()
+                if result["score"] < score and all(result.get(k) == reference.get(k)
+                                                   for k in ("fps", "canvas", "viewport"))]
+        if not wins:
+            continue
+        title = html.escape(test["name"])
+        url = html.escape(test["url"], quote=True)
+        output.append(f'<figure class="race"><figcaption><a href="{url}">{title}</a>'
+                      f'<span>{html.escape(test["about"])}</span></figcaption>')
+        output.append("<dl>")
+        for name in ["savannardia", *wins]:
+            value = scores[name]["score"]
+            width = f"calc(24px + {value / score:.5f} * (100% - 126px))"
+            output.append(
+                f'<div><dt>{html.escape(name)}</dt>'
+                f'<dd><i style="width:{width}"><svg aria-hidden="true">'
+                f'<use href="#pixel-sun"/></svg></i><span>{value:,.2f}</span></dd></div>'
+            )
+        output.append("</dl>")
+        if title.startswith("MotionMark"):
+            output.append('<p class="render-mode">Both targeted 60 fps. Helium targeted 30 fps, so its score is listed separately in the data.</p>')
+        output.append("</figure>")
+    return "\n".join(output)
+
 
 shell = (HERE / "pages/shell.html").read_text()
 built = {}
@@ -15,6 +49,8 @@ for path in sorted((HERE / "pages").glob("*.html")):
     if path.name == "shell.html":
         continue
     head, main = path.read_text().split("\n---\n", 1)
+    if path.name == "benchmarks.html":
+        main = main.replace("{{browserbench}}", browserbench())
     page = shell.replace("{{head}}", head).replace("{{main}}", main.strip())
     page = page.replace(f'<a href="{path.name}">', f'<a href="{path.name}" aria-current="page">')
     if path.name == "index.html":

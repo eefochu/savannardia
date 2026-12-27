@@ -4,6 +4,7 @@ Static pages. Open `index.html`, or this folder with any web server, such as `py
 
 - `pages/` is what to edit: `shell.html` is around every page (the bar, the dunes, the footer), and the others are one page each, its `<head>` lines above `---`. `python3 make.py` puts them together, draws the headings and writes the `.html` files here (needs a Mac with Xcode).
 - `page.js` moves the day along as you scroll. `hours` at its top holds every colour and position, and a section's `data-t` says which hour it is.
+- `bench.json` holds the measured BrowserBench scores, versions and run details. The benchmark page shows pairwise wins and links to the complete data. Rebuild with `python3 make.py` after updating the results.
 - The pictures are savannardia's own.
 - The download buttons become real downloads once a GitHub release has files with the names in `data-file`. Until then the Windows and Linux ones lead to the newest test build.
 

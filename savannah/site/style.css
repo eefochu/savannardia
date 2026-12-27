@@ -166,6 +166,36 @@ footer p + p { margin-top: 10px; }
 #menu a { display: flex; align-items: center; min-height: 48px; padding: 0 44px 0 16px; border-radius: 12px; font-weight: 600; text-decoration: none; }
 #menu :is(a:hover, [aria-current]) { background: rgb(255 241 220 / .14); }
 
+/* BrowserBench at night. */
+body:has(.bench) #moon {
+  width: min(18vw, 150px);
+  height: min(18vw, 150px);
+  margin: max(-9vw, -75px);
+}
+.bench h1 { font-size: clamp(52px, 11vw, 158px); }
+.bench .lead { max-width: 70%; }
+.races { display: grid; gap: 48px; max-width: 880px; }
+.race figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.race figcaption a { font-size: 23px; font-weight: 650; text-decoration: none; }
+.race figcaption a:hover { text-decoration: underline; }
+.race figcaption span { font-size: 17px; opacity: .8; }
+.render-mode { margin-top: 16px; max-width: 40em; font-size: 16px; opacity: .85; }
+.race dl { display: grid; gap: 12px; margin-top: 20px; }
+.race dl div { display: grid; grid-template-columns: 132px 1fr; align-items: center; }
+.race dl div:first-child { font-weight: 650; --bar: #FF9A4F; }
+.race dd { display: flex; align-items: center; gap: 14px; height: 30px; font-variant-numeric: tabular-nums; }
+.race i {
+  flex: none; display: flex; align-items: center; justify-content: flex-end; height: 6px;
+  color: var(--bar, #BEA698); background: linear-gradient(90deg, transparent, currentColor 70%);
+}
+.race i svg { width: 24px; height: 24px; fill: currentColor; stroke: none; }
+.races .btn { width: fit-content; }
+.races .btn[hidden] { display: none; }
+.dark .bench .btn { background: #FFF1DC; color: #2A1206; }
+.method { padding-top: clamp(90px, 15vh, 160px); }
+.method p { max-width: 34em; margin-top: 22px; }
+.data-link { display: inline-block; margin-top: 24px; font-weight: 650; }
+
 table { border-collapse: collapse; width: 100%; font-size: 17px; text-align: left; }
 .scroll { margin-top: 24px; overflow-x: auto; }
 th, td { padding: 12px 18px 12px 0; border-top: 1px solid var(--line); vertical-align: top; font-weight: 450; }
@@ -209,12 +239,18 @@ main:has([value=mac]:checked) .on:not(.mac), main:has([value=windows]:checked) .
   .spoof { grid-template-columns: minmax(0, 1fr); }
   .sees { max-width: 560px; width: 100%; }
 }
-@media (max-width: 700px) {
+@media (max-width: 960px) {
   .bar { gap: 14px; height: 64px; } .bar :is(nav, .hub) { display: none; } .menu { display: grid; }
+}
+@media (max-width: 700px) {
   .docs { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
   .toc { position: static; grid-template-columns: 1fr 1fr; margin-top: 40px; } .here { display: none; } .toc a { min-height: 44px; }
   .docs .side { float: none; margin: 24px 0; }
   table { font-size: 15px; } th, td { padding-right: 12px; } .docs td code { white-space: normal; overflow-wrap: anywhere; }
+  .race dl div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .bench h1 { font-size: 14vw; }
+  .race figcaption { flex-direction: column; }
+  .race figcaption a { font-size: 21px; }
   .start .platforms span { padding: 0 11px; font-size: 16px; } .keys kbd { min-width: 50px; height: 52px; padding: 0 12px; font-size: 18px; }
   :root { font-size: 18px; }
   h1 { font-size: 20vw; }
