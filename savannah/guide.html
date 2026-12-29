@@ -146,7 +146,7 @@ cd ../savannah-before
 <h3>The savannardia command and MCP server</h3>
 <p>On the Mac and Linux. Windows has neither yet.</p>
 <p>Ardia’s own command, pointed at this app. <code>./savannah.sh install</code> links it at <code>~/.local/bin/savannardia</code>. The program behind it is <code>savannardia-core</code>, which is the name Settings lists it under once you let it in. With it there, this app doesn’t install Ardia’s <code>ardia</code>. Everything after the name is the same: <code>savannardia tabs</code>, <code>savannardia browse here</code>. The help still says “ardia”, because the program inside is Ardia’s.</p>
-<pre><code>savannardia mcp install      # Claude Code and Codex, or --client claude
+<pre><code>savannardia mcp install      # Claude Code, Codex and OpenCode, or --client claude
 savannardia mcp status
 savannardia mcp uninstall</code></pre>
 <p>For another client, set the command to <code>savannardia</code> with the one argument <code>mcp</code>. It needs <b>Settings → Advanced → Let programs control savannardia</b> on. The script is <code>savannah/cli/savannardia</code>, its patches are beside it, and Settings knows of it through <code>command.rs</code> and <code>98-own-command.patch</code>.</p>

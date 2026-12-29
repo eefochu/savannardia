@@ -530,12 +530,16 @@ part_command() {
   mkdir -p "$ARDIA_DATA_DIR/ProgramsV3/cli/current/bin"
   instead ardia <<<'exit 0'
   cp "$work/bin/ardia" "$ARDIA_DATA_DIR/ProgramsV3/cli/current/bin/ardia"
-  for client in claude codex; do instead "$client" <<<"echo \"$client \$*\" >>\"$work/told\""; done
+  for client in claude codex opencode; do instead "$client" <<<"echo \"$client \$*\" >>\"$work/told\""; done
   if "$here/savannah/cli/savannardia" mcp install --client >"$work/said" 2>&1; then no "--client without a name is refused"; fi
   said usage && [[ ! -e "$work/told" ]] || no "--client without a name is refused"
   ok "--client without a name is refused"
   "$here/savannah/cli/savannardia" mcp install --client codex >"$work/said" 2>&1 || no "one client is told"
   is "one client is told, and no other" "$(grep -c claude "$work/told")" 0
+  "$here/savannah/cli/savannardia" mcp install --client opencode >"$work/said" 2>&1 || no "OpenCode is told"
+  is "OpenCode is told in its own words" "$(grep opencode "$work/told")" "opencode mcp add --global savannardia -- $HOME/.local/bin/savannardia mcp"
+  mkdir -p "$work/config/opencode" && echo '{"mcp":{"servers":{"savannardia":{}}}}' >"$work/config/opencode/opencode.jsonc"
+  is "and is found in its settings" "$(XDG_CONFIG_HOME="$work/config" "$here/savannah/cli/savannardia" mcp status --client opencode)" "opencode: has savannardia"
 
   # With both there, the app's own is the one that runs.
   mkdir -p "$work/app/command/bin"
