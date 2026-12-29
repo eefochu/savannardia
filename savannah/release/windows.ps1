@@ -61,6 +61,11 @@ Copy-Item "$work/Savannardia.exe" $stage
 # With the type that gave Ardia.exe its icon, which assemble-gpui.ps1 left loaded.
 $frames = [ArdiaLauncherIdentity]::ReadIco("$root/savannah/icons/savannah.ico")
 [ArdiaLauncherIdentity]::Write("$stage/Savannardia.exe", [ArdiaLauncherIdentity]::Read("$stage/Savannardia.exe"), $frames, $null)
+# Task Manager lists every process of ours by these, and not by the file's name.
+$names = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+foreach ($key in 'FileDescription', 'ProductName', 'ProductShortName') { $names[$key] = 'Savannardia' }
+$engine = [ArdiaLauncherIdentity]::Read("$stage/Ardia.exe")
+[ArdiaLauncherIdentity]::Write("$stage/Ardia.exe", $engine, $null, [ArdiaLauncherIdentity]::WithStrings($engine.Version, $names))
 $plugin = "$stage/Resources/Savannah/plugin"
 New-Item -ItemType Directory -Path "$stage/Resources/Savannah" -Force | Out-Null
 Copy-Item savannah/plugin/savannah $plugin -Recurse

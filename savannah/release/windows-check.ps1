@@ -18,6 +18,8 @@ foreach ($part in 'terminal.exe', 'blind.md', 'fonts/OFL.txt', 'licences/ghostty
 foreach ($file in 'LICENSE', 'LICENSE.Apache-2.0', 'NOTICE', 'NOTICE.savannardia', 'SOURCE') {
     if (!(Test-Path "$installed/Licenses/$file")) { throw "The installed app lacks Licenses/$file" }
 }
+$shown = (Get-Item "$installed/Ardia.exe").VersionInfo.FileDescription
+if ($shown -ne 'Savannardia') { throw "Task Manager would show '$shown'" }
 # The daily run builds a merge that has no name on GitHub.
 $commit = if ($env:GITHUB_EVENT_NAME -eq 'schedule') { '' } else { $env:GITHUB_SHA }
 if (!(Select-String -Quiet -SimpleMatch "/tree/$commit" "$installed/Licenses/SOURCE")) { throw 'SOURCE names another commit' }
