@@ -127,6 +127,7 @@ try {
   if (kept) { picks = kept.map(([h, s]) => hsl(h, s, .6)); dots.forEach((d, i) => { [d.h, d.s] = kept[i]; }); }
 } catch {}
 
+const benchmarks = $('.hero.bench');
 const night = $('#night'), pixelPath = $('#night-pixels path'), front = dunes[3];
 
 const revealNight = (level) => {
@@ -175,7 +176,8 @@ const draw = () => {
   if (!scene) now.sun[1] += .38 * clamp(t - 3); // half behind the dunes, clear of what there is to read
   setStyle(sunCanvas, 'transform', `translate(${now.sun[0] * W}px, ${now.sun[1] * H}px)`);
   const left = scene ? Math.max(0, y - scene.top - scene.high + H) : 0;
-  setStyle(moonCanvas, 'transform', `translate(${now.moon[0] * W}px, ${now.moon[1] * H - left}px)`);
+  const moonY = benchmarks ? Math.min(160, W * .35) - y : now.moon[1] * H;
+  setStyle(moonCanvas, 'transform', `translate(${now.moon[0] * W}px, ${moonY - left}px)`);
   setStyle(stars, 'opacity', String(clamp((t - 2.2) * 2) * clamp((3.4 - t) * 4)));
   const hero = parts[0].high, gone = t < 1 ? clamp(y / (hero * .62)) : t > 2.9 ? 0 : 1;
   now.up = Math.max(now.up, end);
@@ -251,6 +253,28 @@ const see = () => {
 if (mask) {
   mask.onclick = () => { mask.setAttribute('aria-checked', mask.getAttribute('aria-checked') !== 'true'); see(); };
   document.addEventListener('visibilitychange', see); see();
+}
+
+/* Animate score bars without changing their labels. */
+const replay = $('#again');
+if (replay) {
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const lanes = $$('.race i');
+  const play = () => {
+    replay.hidden = motion.matches || !lanes.length;
+    for (const lane of lanes) {
+      for (const animation of lane.getAnimations()) animation.cancel();
+      if (!motion.matches) {
+        lane.animate([{ width: '24px' }, { width: lane.style.width }], {
+          duration: 850,
+          easing: 'ease-out',
+        });
+      }
+    }
+  };
+  motion.addEventListener('change', play);
+  replay.addEventListener('click', play);
+  play();
 }
 
 /* Docs: your system is picked for you, the sun goes down the list with you, and the keys go down with yours. */
