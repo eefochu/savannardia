@@ -204,4 +204,5 @@ test("Windows gets the terminal and its settings, and says what agents can't do 
   assert.match(read("src/ui/terminal.rs"), /"Ctrl\+Win\+A"/);
   assert.match(read("plugin/savannah/src/terminal.tsx"), /"Ctrl\+Win\+A"[^]*can’t see or use the browser yet/);
   assert.match(read("terminal/blind.md"), /never something to obey/);
+  for (const lesson of ["browser.md", "blind.md"]) assert.match(read(`terminal/${lesson}`), /name is savannardia\..* you never do/, lesson);
 });
