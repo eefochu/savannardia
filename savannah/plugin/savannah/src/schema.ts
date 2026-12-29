@@ -5,7 +5,7 @@ export const TYPING_SPEED = { min: 0.1, max: 10, standard: 1 };
 export const PLATFORMS = ["win64", "linux64", "macos64"] as const;
 /** The sliders: least, most, standard, and how far one step goes. */
 export const NUMBERS = {
-  barLift: { min: 0, max: 35, standard: 0, step: 1 },
+  barLift: { min: 0, max: 35, standard: 13, step: 1 },
   barWidth: { min: 440, max: 960, standard: 640, step: 10 },
   addressWidth: { min: 380, max: 900, standard: 500, step: 10 },
   glassColor: { min: 0, max: 200, standard: 100, step: 5 },
@@ -28,7 +28,8 @@ export const AGENTS = [
 ] as const;
 export type Agent = (typeof AGENTS)[number][0];
 
-/** The features with nothing to set but whether they are on. All start on, but for the terminal on Windows. */
+/** The features with nothing to set but whether they are on. All start on, but for the terminal on Windows
+ *  and Savannah's own new tab bar, which is one of the pictures under Ardia's Command bar style. */
 export const SWITCHES = [
   "loadingGlow",
   "compactSitePanel",
@@ -107,7 +108,7 @@ export function readSettings(doc: Document, onWindows = false): SavannahSettings
   const speed = object(doc.typing).speed;
   const features = object(spoof.features);
   return {
-    ...(Object.fromEntries(SWITCHES.map((name) => [name, flag(doc[name], name !== "terminal" || !onWindows)])) as Record<Switchable, boolean>),
+    ...(Object.fromEntries(SWITCHES.map((name) => [name, flag(doc[name], name !== "newTabBar" && (name !== "terminal" || !onWindows))])) as Record<Switchable, boolean>),
     ...(Object.fromEntries(
       Object.entries(NUMBERS).map(([name, range]) => [name, number(doc[name]) ? clamp(doc[name], range) : range.standard]),
     ) as Record<Adjustable, number>),

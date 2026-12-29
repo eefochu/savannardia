@@ -471,21 +471,30 @@ await check("the settings show in the window", async () => {
   return notes.join("; ");
 });
 await check("the new tab bar", async () => {
+  // Out of the bar's way, or a button in it is lit in one picture and not in the next.
+  await machine.move("900", "760");
   await command("newTab");
-  const base = await shoot("new-tab-bar");
+  const first = await shoot("new-tab-bar");
   // It keeps the colours it was opened with.
   const again = async () => {
     await machine.escape();
     await sleep(500);
     await command("newTab");
   };
-  const notes = [];
+  // It starts out as Ardia's expanded bar, a little over the middle. Only the caret may blink.
+  set({ ...spoofed, newTabBar: false, barLift: 13 });
+  await again();
+  const same = difference(first, await shoot("bar-expanded"));
+  assert.ok(same < 200, `it starts out as another bar: ${same} pixels differ`);
+  const own = { ...spoofed, newTabBar: true };
+  const notes = [`bar-savannah ${await shows("bar-savannah", own, first, again)}`];
+  const base = await shoot("bar-savannah");
   for (const [name, change] of [
     ["bar-lifted-wide", { barLift: 30, barWidth: 900 }],
     ["bar-colorless", { glassColor: 0 }],
     ["bar-untinted", { tintedGlass: false }],
     ["bar-start-none", { startPages: "none" }],
-  ]) notes.push(`${name} ${await shows(name, { ...spoofed, ...change }, base, again)}`);
+  ]) notes.push(`${name} ${await shows(name, { ...own, ...change }, base, again)}`);
   set(spoofed);
   await machine.escape();
   return notes.join("; ");

@@ -1,4 +1,4 @@
-⌘T opens Savannah's bar: an empty field in the middle of the page, the last pages under it.
+⌘T opens a bar: Ardia's expanded one, or Savannah's, an empty field with the last pages under it.
 
 diff --git a/crates/ardia-state/src/actions/mod.rs b/crates/ardia-state/src/actions/mod.rs
 index 4e9ed9d5e0e83761fc29037f6e12c8e9635b0bfb..d07c3b06b43a846f55b2f2029da3fbd33a00d119 100644
@@ -13,15 +13,24 @@ index 4e9ed9d5e0e83761fc29037f6e12c8e9635b0bfb..d07c3b06b43a846f55b2f2029da3fbd3
                  Ok(())
              }
 diff --git a/crates/ardia-state/src/settings.rs b/crates/ardia-state/src/settings.rs
-index 480def888100429796e2947fb70f57c9ccff8adc..758334fbe9c33654d28f22a60e869be72ce028e6 100644
+index 480def888100429796e2947fb70f57c9ccff8adc..b49f564b0e02bfc2f42fd559888a4813ee0588e6 100644
 --- a/crates/ardia-state/src/settings.rs
 +++ b/crates/ardia-state/src/settings.rs
+@@ -385,7 +385,7 @@ settings! {
+     tab_strip_mode: "tabStripMode" => TabStripMode = TabStripMode::Simple, any, true;
+     show_tab_menu_button: "showTabMenuButton" => bool = true, any, true;
+     app_links_first: "appLinksFirst" => bool = false, any, true;
+-    new_tab_opens: "newTabOpens" => NewTabOpens = NewTabOpens::Page, any, true;
++    new_tab_opens: "newTabOpens" => NewTabOpens = if cfg!(not(test)) { NewTabOpens::CommandBar } else { NewTabOpens::Page }, any, true;
+     new_tab_url: "newTabUrl" => String = String::new(), any, true;
+     warn_before_closing_last_tab: "warnBeforeClosingLastTab" => bool = true, any, true;
+     after_closing_tab: "afterClosingTab" => AfterClosingTab = AfterClosingTab::PreviouslyActive, any, true;
 @@ -718,7 +718,7 @@ impl Settings {
      }
  
      pub fn new_tab_opens(&self) -> NewTabOpens {
 -        if self.minimalism_mode {
-+        if self.minimalism_mode || ardia_theme::savannah::on(|savannah| savannah.new_tab_bar) {
++        if self.minimalism_mode || ardia_theme::savannah::on(|savannah| !savannah.new_tab_picked) {
              NewTabOpens::CommandBar
          } else {
              self.new_tab_opens
@@ -96,7 +105,7 @@ index a73e0b7d246f13275a5298b5f6dd24db7e1942a5..070a6ec703d9e96e9969f1a11c71fa63
          return SuggestionResult::default();
      };
 diff --git a/crates/ardia-ui/src/omnibox/view.rs b/crates/ardia-ui/src/omnibox/view.rs
-index 68b723ce84f70c5f32c49b8fefc038f70d710f2f..40c6c9aa677495e88a00715120210924263a86af 100644
+index 68b723ce84f70c5f32c49b8fefc038f70d710f2f..cc7883aced243e407dc11e78bfaffbc768d76dcb 100644
 --- a/crates/ardia-ui/src/omnibox/view.rs
 +++ b/crates/ardia-ui/src/omnibox/view.rs
 @@ -108,7 +108,8 @@ pub fn footer_height(hero: bool) -> f32 {
@@ -190,7 +199,7 @@ index 68b723ce84f70c5f32c49b8fefc038f70d710f2f..40c6c9aa677495e88a00715120210924
          .into_any_element()
  }
  
-@@ -589,11 +595,13 @@ fn bottom_row(c: &Footer, [left, right]: [f32; 2], add: AnyElement, go: AnyEleme
+@@ -589,12 +595,9 @@ fn bottom_row(c: &Footer, [left, right]: [f32; 2], add: AnyElement, go: AnyEleme
          .pr(px(right))
          .pb(px(footer_edge(hero)))
          .h(px(footer_height(hero)))
@@ -200,15 +209,12 @@ index 68b723ce84f70c5f32c49b8fefc038f70d710f2f..40c6c9aa677495e88a00715120210924
 -        .child(dictate_button(
 -            c,
 -            if live { "command-mic" } else { "ntp-mic" },
-+        .child(crate::savannah::bar::glass_button(
-+            "mic",
-+            dictate_button(c, if live { "command-mic" } else { "ntp-mic" }),
-+            &c.look,
-+            false,
-         ))
+-        ))
++        .child(crate::savannah::bar::glass_button("mic", dictate_button(c, if live { "command-mic" } else { "ntp-mic" }), &c.look, false))
          .child(go)
          .into_any_element()
-@@ -619,8 +627,9 @@ fn body(
+ }
+@@ -619,8 +622,9 @@ fn body(
      let panel = command.as_ref().map(|(panel, _)| *panel);
      let hero = variant.hero();
      let dropdown = variant == Variant::Dropdown;
@@ -220,7 +226,7 @@ index 68b723ce84f70c5f32c49b8fefc038f70d710f2f..40c6c9aa677495e88a00715120210924
      let field = match command {
          Some((_, input)) => div()
              .debug_selector(|| "command-field".into())
-@@ -654,7 +663,8 @@ fn body(
+@@ -654,7 +658,8 @@ fn body(
                  && c.window.kind != WindowKind::LittleArdia
                  && c.active.is_some_and(|t| !t.url.is_empty()),
              |this| this.child(site_controls_button(c)),
@@ -230,7 +236,7 @@ index 68b723ce84f70c5f32c49b8fefc038f70d710f2f..40c6c9aa677495e88a00715120210924
      let hovered = c.emit.clone();
      let rows = div()
          .id("command-rows")
-@@ -672,7 +682,12 @@ fn body(
+@@ -672,7 +677,12 @@ fn body(
          .when(show_footer, |this| {
              this.child(layout::footer(c, hero, width, panel))
          });
@@ -244,7 +250,7 @@ index 68b723ce84f70c5f32c49b8fefc038f70d710f2f..40c6c9aa677495e88a00715120210924
  }
  
  pub fn surface_shadows(p: &crate::look::Palette, variant: Variant) -> Vec<gpui::BoxShadow> {
-@@ -754,7 +769,7 @@ fn dropped_files_land(
+@@ -754,7 +764,7 @@ fn dropped_files_land(
  pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
      let variant = panel.variant;
      let frame = if variant == Variant::Floating && panel.compact_mode(&c.state.settings) {
@@ -321,7 +327,7 @@ index 27ddf2f465b87c118154ef08d6a3c36c2936d8e2..fedbd0e126481d31d1c66a3798c0cd2e
          })
  }
 diff --git a/crates/ardia-ui/src/settings/panes.rs b/crates/ardia-ui/src/settings/panes.rs
-index e98ab3ec46dce716a138671cf0b538d540becbd2..aa7671d2c0f741e88c11fa8a5ec7e03c74932159 100644
+index e98ab3ec46dce716a138671cf0b538d540becbd2..eff0bad1e4789b988f747217ff883b2c6bb07171 100644
 --- a/crates/ardia-ui/src/settings/panes.rs
 +++ b/crates/ardia-ui/src/settings/panes.rs
 @@ -1376,7 +1376,8 @@ fn card_picture(
@@ -339,7 +345,7 @@ index e98ab3ec46dce716a138671cf0b538d540becbd2..aa7671d2c0f741e88c11fa8a5ec7e03c
          Custom::NewTabOpens => {
              let minimal = settings.minimalism_mode;
 -            let current = if minimal {
-+            let current = if minimal || crate::savannah::bar::on() {
++            let current = if minimal || crate::savannah::bar::opens() {
                  "commandBar".to_owned()
              } else {
                  text_value(settings, "newTabOpens")

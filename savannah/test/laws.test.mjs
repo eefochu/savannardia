@@ -147,7 +147,7 @@ test("a patch is short, and those that are longer only get shorter", () => {
   // Those that were longer before this was a law, with the most lines they may add. Only ever make these less.
   const longer = {
     "70-pop-ups": 32,
-    "75-new-tab-bar": 66,
+    "75-new-tab-bar": 63,
     "97-icons": 102,
     "97-windows-look": 58,
     // Not on main yet: stack/windows-terminal and stack/icon-after-quit.

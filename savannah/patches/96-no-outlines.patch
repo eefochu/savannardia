@@ -1,7 +1,7 @@
 On Linux and Windows there are no outlines around tiles and fields out of the box. A Mac keeps Ardia's, which its Classic look has. Profiles that exist keep what they have saved.
 
 diff --git a/crates/ardia-state/src/settings.rs b/crates/ardia-state/src/settings.rs
-index 758334fbe9c33654d28f22a60e869be72ce028e6..69bb38c3bf843531613f59a362133b44c998251d 100644
+index b49f564b0e02bfc2f42fd559888a4813ee0588e6..01433945d84733b97b688557c8bcf24ccc0272a3 100644
 --- a/crates/ardia-state/src/settings.rs
 +++ b/crates/ardia-state/src/settings.rs
 @@ -447,7 +447,7 @@ settings! {

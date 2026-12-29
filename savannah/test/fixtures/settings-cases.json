@@ -4,7 +4,7 @@
       "name": "an empty file",
       "document": {},
       "reads": {
-        "navIconSize": 13.5, "barLift": 0, "barWidth": 640, "addressWidth": 500, "glassColor": 100,
+        "navIconSize": 13.5, "newTabBar": false, "barLift": 13, "barWidth": 640, "addressWidth": 500, "glassColor": 100,
         "glassSolid": 74, "terminalWidth": 460, "loadingGlow": true, "terminal": true, "startPages": "pinned"
       }
     },
@@ -30,8 +30,8 @@
     },
     {
       "name": "in between, and turned off",
-      "document": { "navIconSize": 15.5, "terminalWidth": 512.25, "loadingGlow": false, "startPages": "both" },
-      "reads": { "navIconSize": 15.5, "terminalWidth": 512.25, "loadingGlow": false, "startPages": "both" }
+      "document": { "navIconSize": 15.5, "terminalWidth": 512.25, "newTabBar": true, "loadingGlow": false, "startPages": "both" },
+      "reads": { "navIconSize": 15.5, "terminalWidth": 512.25, "newTabBar": true, "loadingGlow": false, "startPages": "both" }
     }
   ],
   "sites": [
