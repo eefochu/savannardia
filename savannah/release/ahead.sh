@@ -46,7 +46,7 @@ in_parts() {
 apt() {
   local kept id needed=(build-essential libxcb1-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev
     libfontconfig-dev libfreetype-dev libasound2-dev libssl-dev lld mold zstd xvfb xauth dbus-x11 libgtk-3-0t64 libnss3 libgbm1 libxss1
-    mesa-vulkan-drivers openbox xdotool xclip imagemagick xdg-utils desktop-file-utils fonts-noto-color-emoji)
+    mesa-vulkan-drivers xfwm4 x11-utils xdotool xclip imagemagick xdg-utils desktop-file-utils fonts-noto-color-emoji)
   # Not installed here: our .deb has to ask for them.
   local later=(libsecret-1-0 pkexec libegl1)
   kept="kept-apt-${ImageVersion:?}-$(echo "${needed[*]} ${later[*]}" | sha256sum | cut -c1-12).tar"

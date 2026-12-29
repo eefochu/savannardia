@@ -13,6 +13,7 @@ pub mod nav;
 pub mod panel;
 pub mod pop;
 pub mod popup;
+pub mod reveal;
 pub mod right;
 pub mod round_page;
 pub mod share;

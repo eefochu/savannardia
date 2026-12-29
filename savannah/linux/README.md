@@ -48,8 +48,10 @@ Then: `./savannah.sh build`, `./savannah.sh install`. Later: `./savannah.sh upda
   button copies the link: Linux has no share window that every desktop has.
 - The options menu and the agents' right-click menu are drawn by the window, since Liquid Glass is a part of macOS.
 - No updates by itself. Ardia's updater is left out, as on the Mac.
-- The window's buttons stand in the sidebar's first row (`src/ui/lights.rs`), and the app menu at its
-  foot. Settings, Appearance, window buttons "Native" brings back Ardia's own two rows.
+- The window's buttons are as on Windows (`src/ui/caption.rs`): in its top right corner, and out of sight until
+  the pointer is at the top edge beside the sidebar. A hidden row of tabs along the top brings them with it. Settings, Appearance, window buttons "Traffic lights" has
+  them in the sidebar's first row as on a Mac (`src/ui/lights.rs`), with the app menu at its foot. On a desktop
+  that gives the window a title bar of its own, the buttons are in that.
 - Shortcuts with ⌃⌘ are Ctrl+Super.
 - Icons are drawn a fifth larger (`src/ui/marks.rs`), since Ardia's drawings have room round them.
 - Over remote desktop from a Mac, everything is soft unless the connection is a dense one:

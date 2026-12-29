@@ -13,7 +13,7 @@ index 4e9ed9d5e0e83761fc29037f6e12c8e9635b0bfb..d07c3b06b43a846f55b2f2029da3fbd3
                  Ok(())
              }
 diff --git a/crates/ardia-state/src/settings.rs b/crates/ardia-state/src/settings.rs
-index 91c2ccfb4f40ac423554306d7685db8cd01884ba..6a529807b9387f0e05adf146bc9b12195ba7710d 100644
+index 480def888100429796e2947fb70f57c9ccff8adc..758334fbe9c33654d28f22a60e869be72ce028e6 100644
 --- a/crates/ardia-state/src/settings.rs
 +++ b/crates/ardia-state/src/settings.rs
 @@ -718,7 +718,7 @@ impl Settings {

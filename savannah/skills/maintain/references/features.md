@@ -16,16 +16,17 @@ noted. If this list and the folders disagree, the folders are right: fix the lis
 | Share row in Spoof Mode | `share.rs` | `45-share-as` | `spoof.shareAs`, `spoof.features.screenshare` |
 | Hidden helper extension | none | `50-hide-helper` | none |
 | Pop-in animations | `pop.rs` | `60-pop-in` | `popIn` |
-| Address in the sidebar by default, on a Mac and on Windows | none | `55-address-place` | Ardia's: Address bar |
+| Address in the sidebar by default | none | `55-address-place` | Ardia's: Address bar |
 | Longer address bar | `address.rs` | `65-long-address` | `longAddress` |
 | Pop-ups | `popup.rs` | `70-pop-ups` | `popUps`, `tintedGlass` |
 | New tab bar | `bar.rs` | `75-new-tab-bar` | `newTabBar` |
 | App icon, its choices and tint | `../icon.rs`, `../desktop_icon.rs`, art in `savannah/icons/` | `97-icons` | Ardia's: App Icon and its tint |
 | AI terminal | `../terminal.rs`, `../terminal_drawn.rs`, `terminal.rs`, `terminal.swift`, `terminal/` | `80-terminal` | `terminal`, `terminalWidth`, `terminalAgents`, `terminalNeverAsks` |
-| Windows: the window's buttons, out of sight | `caption.rs` | `97-caption-buttons`, `98-caption-reveal` | none |
-| Windows: the sidebar on the right | `right.rs`, `../right_width.rs` | `98-right-sidebar` | Ardia's: Sidebar on Right |
-| Windows: the page's round corners | `src/ui/round_page.rs` | `98-round-page` | Ardia's: Page frame |
-| Windows: the shadow of the tab you are on | `tab_shadow.rs` | `98-tab-shadow` | Ardia's: the selected tab's glow |
+| Linux and Windows: large window buttons in the corner | `caption.rs` | `97-caption-buttons` | none on Windows, Ardia's on Linux: window buttons |
+| Linux and Windows: those buttons out of sight until the top edge | `reveal.rs` | `98-caption-reveal` | the same; needs `97-caption-buttons` |
+| Linux and Windows: the sidebar on the right | `right.rs`, `../right_width.rs` | `98-right-sidebar` | Ardia's: Sidebar on Right |
+| The page's round corners, and no card showing at them | `round_page.rs` | `98-round-page` | Ardia's: Page frame |
+| Linux and Windows: the shadow of the tab you are on | `tab_shadow.rs` | `98-tab-shadow` | Ardia's: the selected tab's glow |
 | Linux and Windows: no outlines around tiles and fields, out of the box | none | `96-no-outlines` | Ardia's: Outlines around tiles and fields |
 | Spoof Mode | none | uses `45` and `50` | `spoof` |
 | Type Clipboard | none | none | `typing.speed` |
@@ -65,8 +66,9 @@ same for Linux. Keep those. Type Clipboard's keys for each system are in the plu
   agents can't see or use the browser until Ardia has a command there (`command` in `program/src/windows.rs`).
 - **The page on Windows** is a window of the engine's over Ardia's own, not a part of Ardia's picture. Anything of
   ours that is drawn over it needs a `page_hole`, and nothing done in GPUI's renderer changes how it looks.
-- **The window's buttons on Windows**: `98-round-page` also calls into `caption.rs`, for how round. The page must
-  never be made smaller when the card goes down (`rested`), or every page is laid out anew each time.
+- **The window's buttons on Linux and Windows**: `caption.rs` draws them and `reveal.rs` hides them. `caption.rs` calls
+  `reveal::bar`, and `round_page.rs` and `terminal.rs` call `reveal::dropped`, so take those calls out with `reveal.rs`. The
+  page must never be made smaller when the card goes down (`rested`), or every page is laid out anew each time.
 - **Spoof Mode**: `src/spoof.ts` and its start in `src/main.ts`, `ext/` and its registration in
   `plugin.json`, `45-share-as` and `50-hide-helper` with what belongs to them, the panel's action, and its
   rows in `src/spoof-mode.tsx`. Type Clipboard works only on Spoof Mode's sites: keep the site list for it,

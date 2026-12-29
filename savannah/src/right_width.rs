@@ -1,9 +1,9 @@
-//! How wide the sidebar is on the right, on Windows: the window's buttons are in its first row there, so it
+//! How wide the sidebar is on the right, on Windows and Linux: the window's buttons are in its first row there, so it
 //! starts out wider and doesn't go as narrow as on the left. The one width that is saved is for both.
 
 use crate::layout::{DEFAULT_SIDEBAR_WIDTH, SIDEBAR_MIN_WIDTH, shown_sidebar_width};
 
-const ON: bool = cfg!(all(target_os = "windows", not(test)));
+const ON: bool = cfg!(not(any(test, target_os = "macos")));
 
 /// Where it starts out, and the least at which back, forward and the rest fit beside the buttons.
 pub const START: f32 = 280.0;

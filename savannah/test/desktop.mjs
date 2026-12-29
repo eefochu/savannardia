@@ -53,6 +53,7 @@ const machine = windows
     }
   : {
       click: async (x, y) => run("xdotool", ["mousemove", x, y, "click", "1"]),
+      move: async (x, y) => run("xdotool", ["mousemove", x, y]),
       copy: async (text) => {
         const holder = spawn("xclip", ["-selection", "clipboard", "-i"], { env, stdio: ["pipe", "ignore", "inherit"] });
         holder.stdin.end(text);
@@ -302,10 +303,32 @@ await check("the page's menu has Reload Every", async () => {
   assert.ok(changed > 5000, `no menu: only ${changed} pixels changed`);
 });
 
-// Where the window opens on the screen of GitHub's machine, which is 1440 by 900.
-const WINDOW = { left: 80, top: 13, right: 1360 };
+/** Where the window is on the screen. On Linux its shadow is a part of it, which it tells the desktop. */
+function onScreen() {
+  // Where it opens on GitHub's machine, whose screen is 1440 by 900.
+  if (windows) return { left: 80, top: 13, right: 1360 };
+  const [active] = String(run("xprop", ["-root", "_NET_ACTIVE_WINDOW"])).match(/0x[0-9a-f]+/);
+  const told = String(run("xwininfo", ["-id", active]));
+  const number = (name) => Number(told.match(new RegExp(`${name}:\\s+(-?\\d+)`))[1]);
+  const shadow = String(run("xprop", ["-id", active, "_GTK_FRAME_EXTENTS"])).match(/\d+/g) ?? [0, 0, 0];
+  const [left, right, top] = shadow.map(Number);
+  const x = number("Absolute upper-left X");
+  return { left: x + left, top: number("Absolute upper-left Y") + top, right: x + number("Width") - right };
+}
+const WINDOW = onScreen();
+console.log("the window is at", WINDOW);
 const at = (x, y) => [String(x), String(WINDOW.top + y)];
-if (windows) await check("the page's corners are round, and the frame around it is seen through them", async () => {
+/** At a page's top left corner there is only the page and the frame, and nothing of the card behind the page. */
+function clean(seen, left, top) {
+  const near = (one, other) => one.every((part, index) => Math.abs(part - other[index]) < 6);
+  for (let y = top; y < top + 10; y++)
+    for (let x = left; x < left + 10; x++) {
+      const pixel = color(seen, x, y);
+      assert.ok(near(pixel, color(seen, left - 3, y)) || near(pixel, color(seen, left + 14, y)), `at ${x}, ${y} is ${pixel}`);
+    }
+}
+let pageLeft = 0;
+await check("the page's corners are round, and the frame around it is seen through them", async () => {
   await machine.move("900", "400");
   await sleep(1000);
   const seen = await shoot("window-rested");
@@ -322,9 +345,15 @@ if (windows) await check("the page's corners are round, and the frame around it 
     assert.ok(!same(edge, foot) && !same(edge + inward, foot - 1), `square at ${edge}, ${foot}`);
     assert.ok(same(edge + 5 * inward, foot - 5) && same(edge + 12 * inward, foot), `cut too far at ${edge}, ${foot}`);
   }
-  return `at ${left} and ${right}, ${foot}`;
+  pageLeft = left;
+  let top = row;
+  const frame = (y) => color(seen, left - 3, y);
+  const near = (one, other) => one.every((part, index) => Math.abs(part - other[index]) < 6);
+  while (top > WINDOW.top && !near(color(seen, middle, top), frame(top))) top--;
+  clean(seen, left, top + 1);
+  return `at ${left} and ${right}, ${top + 1} and ${foot}`;
 });
-if (windows) await check("the window's buttons come at its top edge, over a page that stays still, and leave again", async () => {
+await check("the window's buttons come at its top edge, over a page that stays still, and leave again", async () => {
   await machine.move("900", "400");
   await sleep(1000);
   const page = await shoot("window-rested");
@@ -342,17 +371,70 @@ if (windows) await check("the window's buttons come at its top edge, over a page
   await sleep(1000);
   const left = difference(page, await shoot("window-buttons-gone"));
   assert.ok(came > 1500, `no buttons: only ${came} pixels changed`);
+  const beside = color(buttons, pageLeft - 3, WINDOW.top + 34);
+  const like = (x) => color(buttons, x, WINDOW.top + 34).every((part, index) => Math.abs(part - beside[index]) < 24);
+  assert.ok(like(pageLeft) && !like(pageLeft + 12), "the page is square under the buttons");
+  clean(buttons, pageLeft, WINDOW.top + 34);
   assert.ok(moved < 200, `the page moved: ${moved} pixels changed`);
   assert.ok(difference(buttons, close, { bottom: WINDOW.top + 34 }) > 1000, "the close button is not red under the pointer");
   assert.ok(left < 200, `they stayed: ${left} pixels differ`);
   return `${came} pixels changed`;
 });
-if (windows) await check("a sidebar on the right has the window's buttons in its first row, and a menu for the rest", async () => {
+/** Up to the window's top edge one step at a time, as a hand does it, and onto the close button. */
+async function toClose() {
+  for (const y of [70, 30, 12, 6, 2, 0]) {
+    await machine.move(...at(900, y));
+    await sleep(60);
+  }
+  await sleep(700);
+  await machine.move(...at(WINDOW.right - 20, 14));
+}
+const red = ([r, g, b]) => r - g > 80 && r - b > 80;
+await check("without a frame the page goes up to the top edge, and the buttons still come there", async () => {
+  await ask("settings.set", { values: { pageFrame: 0 } });
+  await machine.move("900", "400");
+  await sleep(1500);
+  const page = await shoot("frameless");
+  await toClose();
+  const close = await shoot("frameless-close");
+  await machine.move("900", "400");
+  await ask("settings.set", { values: { pageFrame: 9 } });
+  await sleep(1500);
+  // The page begins with this orange. Windows needs up to three rows for the pointer.
+  for (let y = windows ? 4 : 1; y < 8; y++) {
+    const seen = color(page, 900, WINDOW.top + y);
+    assert.ok([245, 179, 92].every((part, index) => Math.abs(part - seen[index]) < 14), `row ${y} is ${seen}`);
+  }
+  assert.ok(red(color(close, WINDOW.right - 40, WINDOW.top + 6)), "no close button at the top edge");
+});
+await check("a hidden row of tabs along the top brings the window's buttons at its end", async () => {
+  await ask("settings.set", { values: { tabLayout: "top" } });
+  await sleep(1500);
+  await shoot("tabs-along-the-top");
+  await command("toggleSidebar");
+  await machine.move("900", "400");
+  await sleep(1000);
+  await shoot("tabs-hidden");
+  await toClose();
+  const close = await shoot("tabs-hidden-close");
+  await machine.move("900", "400");
+  await command("toggleSidebar");
+  await ask("settings.set", { values: { tabLayout: "sidebar" } });
+  await sleep(1500);
+  assert.ok(red(color(close, WINDOW.right - 40, WINDOW.top + 6)), "no close button at the end of the tabs");
+});
+await check("a sidebar on the right has the window's buttons in its first row, and a menu for the rest", async () => {
   const left = await shoot("window-left");
   await ask("settings.set", { values: { sidebarSide: "right" } });
   await sleep(1500);
   const right = await shoot("window-right");
   assert.ok(difference(left, right) > 100_000, "the sidebar did not change sides");
+  // Under the selected tab it is lighter than the sidebar, as far as the row goes.
+  const lighter = (inset) => {
+    const green = (x, y) => color(right, x, WINDOW.top + y)[1];
+    return Array.from({ length: 200 }, (_, row) => row + 100).filter((y) => green(WINDOW.right - inset, y) - green(WINDOW.right - 5, y) > 4).length;
+  };
+  assert.ok(lighter(150) > 20 && lighter(25) === lighter(150), `the selected tab is not as wide as its row: ${lighter(150)}, ${lighter(25)}`);
   await machine.click(...at(WINDOW.right - 280 + 127, 24));
   const menu = difference(right, await shoot("window-right-menu"));
   await machine.escape();

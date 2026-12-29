@@ -1,4 +1,4 @@
-On Windows a sidebar on the right has the window's buttons in its first row. It is wide enough for them, and what doesn't fit beside them is in a menu.
+On Linux and Windows a sidebar on the right has the window's buttons in its first row. It is wide enough for them, and what doesn't fit beside them is in a menu. The highlight under the selected tab gets that width too, which Ardia left at the one before.
 
 diff --git a/crates/ardia-state/src/state.rs b/crates/ardia-state/src/state.rs
 index 59d0ea56247e3f5c13ebf5f4dd4535600bee4e75..d91dca8c610eccd22130af87fa6fc2b20c84b67a 100644
@@ -72,8 +72,21 @@ index 61c8e0fe67ef41e2b6571f2e9b27badcde967c39..e4c49c68681cc0aecfdd9724952fb44a
      if !layout.trailing || layout.sidebar.is_some() || layout.peek.is_none() {
          return None;
      }
+diff --git a/crates/ardia-ui/src/sidebar/mod.rs b/crates/ardia-ui/src/sidebar/mod.rs
+index a635dc9061db2e9115b8b75022ede8bd6d609942..11c7c27076c4a2f7fe2e1286d0166f76cd011eff 100644
+--- a/crates/ardia-ui/src/sidebar/mod.rs
++++ b/crates/ardia-ui/src/sidebar/mod.rs
+@@ -1388,7 +1388,7 @@ pub(crate) fn vertical_indicator_element(
+                 glow,
+             ))
+         })
+-        .when(glide.moving, |this| this.child(tab_row::frame_pump()))
++        .when(crate::savannah::right::resized(c) || glide.moving, |this| this.child(tab_row::frame_pump()))
+         .into_any_element()
+ }
+ 
 diff --git a/crates/ardia-ui/src/window/browser_window.rs b/crates/ardia-ui/src/window/browser_window.rs
-index e27cd2e8aa74085331257f176ef0c355cc8eb909..c98d58bc2a7a4b77d003ab13560cf509c3cee9a5 100644
+index df210e98f3c3471883cc29e5e87ec376eb086066..7f93edea93327f8c2261d246741b10a8a3e61317 100644
 --- a/crates/ardia-ui/src/window/browser_window.rs
 +++ b/crates/ardia-ui/src/window/browser_window.rs
 @@ -1786,9 +1786,10 @@ impl BrowserWindowView {

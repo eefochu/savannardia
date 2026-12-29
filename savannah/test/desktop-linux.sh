@@ -15,7 +15,8 @@ no() { echo "FAIL  $1" | tee -a "$out/installer.txt"; status=1; }
 is() { local what=$1; shift; if "$@" >"$work/said" 2>&1; then ok "$what"; else cat "$work/said"; no "$what"; fi; }
 gone() { [[ ! -e "$1" && ! -L "$1" ]]; }
 
-openbox >"$work/openbox.log" 2>&1 &
+# With a compositor, as desktops have: without one a window gets a title bar, and not our buttons.
+xfwm4 --compositor=on --vblank=off >"$out/xfwm4.log" 2>&1 &
 trap 'kill %1 2>/dev/null || true' EXIT
 : >"$out/installer.txt"
 # A stock Ardia's entry, which ours must leave as it is.
