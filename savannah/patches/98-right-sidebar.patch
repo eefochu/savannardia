@@ -86,7 +86,7 @@ index a635dc9061db2e9115b8b75022ede8bd6d609942..11c7c27076c4a2f7fe2e1286d0166f76
  }
  
 diff --git a/crates/ardia-ui/src/window/browser_window.rs b/crates/ardia-ui/src/window/browser_window.rs
-index e27cd2e8aa74085331257f176ef0c355cc8eb909..c98d58bc2a7a4b77d003ab13560cf509c3cee9a5 100644
+index df210e98f3c3471883cc29e5e87ec376eb086066..7f93edea93327f8c2261d246741b10a8a3e61317 100644
 --- a/crates/ardia-ui/src/window/browser_window.rs
 +++ b/crates/ardia-ui/src/window/browser_window.rs
 @@ -1786,9 +1786,10 @@ impl BrowserWindowView {
