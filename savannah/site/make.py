@@ -8,6 +8,19 @@ import html, json, pathlib, re, subprocess, tempfile
 HERE = pathlib.Path(__file__).parent
 INFLATE = 0.059    # the round stroke, a share of the size (WelcomeSerif.inflate)
 TRACKING = -0.006  # between letters (WelcomeSerif.looser)
+MODES = {"fps": "frame rate", "canvas": "canvas size", "viewport": "viewport"}  # what has to be the same to compare
+
+
+def left_out(name, result, reference):
+    """Why a browser isn't in a chart, from the numbers themselves."""
+    if result.get("fps") != reference.get("fps"):
+        return (f"{name} targeted {result.get('fps')} fps and savannardia {reference.get('fps')}, "
+                "so its score is only in the data.")
+    for key, called in MODES.items():
+        if result.get(key) != reference.get(key):
+            return f"{name} ran with another {called}, so its score is only in the data."
+    more = "higher" if result["score"] > reference["score"] else "the same"
+    return f"{name} scored {more}: {result['score']:,.2f}."
 
 
 def browserbench():
@@ -20,7 +33,7 @@ def browserbench():
         score = reference["score"]
         wins = [name for name, result in scores.items()
                 if result["score"] < score and all(result.get(k) == reference.get(k)
-                                                   for k in ("fps", "canvas", "viewport"))]
+                                                   for k in MODES)]
         if not wins:
             continue
         title = html.escape(test["name"])
@@ -37,8 +50,10 @@ def browserbench():
                 f'<use href="#pixel-sun"/></svg></i><span>{value:,.2f}</span></dd></div>'
             )
         output.append("</dl>")
-        if title.startswith("MotionMark"):
-            output.append('<p class="render-mode">Both targeted 60 fps. Helium targeted 30 fps, so its score is listed separately in the data.</p>')
+        notes = [left_out(name, result, reference) for name, result in scores.items()
+                 if name != "savannardia" and name not in wins]
+        if notes:
+            output.append(f'<p class="render-mode">{html.escape(" ".join(notes))}</p>')
         output.append("</figure>")
     return "\n".join(output)
 
