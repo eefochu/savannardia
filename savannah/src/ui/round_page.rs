@@ -5,19 +5,33 @@
 //! only where Ardia cuts it. So its corners are cut out of it here. Elsewhere Ardia rounds it. A cut is whole
 //! pixels: those that are mostly outside the curve.
 
+use ardia_theme::layout::CARD_INSET;
 use gpui::{
     AnyElement, App, Bounds, Hsla, IntoElement, Pixels, Styled, Window, canvas, point, size,
 };
 
-use super::caption::dropped;
+use super::{caption::on, reveal::dropped};
 use crate::content::web_slot::{SlotCorners, record_drawn_hole};
 use crate::scale::px;
 use crate::window::chrome::Chrome;
 
+/// How round the page is, in a frame as wide as it starts out.
+const PAGE: f32 = 10.0;
 /// How much of a pixel may be outside the curve and still be the page's.
 const LET: f32 = 0.5;
 /// How much rounder the card is than the page over it, so that no pixel of its edge is outside the page's.
 const TUCKED: f32 = 4.0;
+
+/// Ardia rounds the page by the window's corner less the frame. The corners Windows and Linux have would leave it square.
+pub fn window_corner(measured: f32, scale: f32) -> f32 {
+    let corner = measured / scale;
+    if on() { enough(corner) } else { corner }
+}
+
+/// In the interface's own points, as the frame is.
+fn enough(corner: f32) -> f32 {
+    corner.max(CARD_INSET + PAGE)
+}
 
 /// Some of a corner's rows, and how far in the page begins there.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -101,7 +115,7 @@ pub fn cut(corners: SlotCorners) -> Option<AnyElement> {
     cfg!(all(target_os = "windows", not(test))).then(|| canvas(over, |_, (), _, _| {}).absolute().inset_0().into_any_element())
 }
 
-/// Where the page is: also under what `caption::below` covers of it, or its window would be made smaller.
+/// Where the page is: also under what `reveal::below` covers of it, or its window would be made smaller.
 pub fn whole(page: Bounds<Pixels>, seen: Bounds<Pixels>) -> Bounds<Pixels> {
     under(page, seen, px(dropped()))
 }
@@ -117,6 +131,16 @@ fn under(page: Bounds<Pixels>, seen: Bounds<Pixels>, covered: Pixels) -> Bounds<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_page_is_as_round_at_every_size_of_the_interface() {
+        for scale in [0.8, 1.0, 1.25, 1.5, 2.0] {
+            for measured in [0.0, 8.0, 16.0] {
+                assert!(enough(measured / scale) - CARD_INSET >= PAGE, "{measured} at {scale}");
+            }
+            assert_eq!(enough(window_corner(8.0, scale)) - CARD_INSET, PAGE, "at {scale}");
+        }
+    }
 
     #[test]
     fn a_corner_is_cut_less_with_each_row_and_never_past_its_curve() {

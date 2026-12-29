@@ -9,6 +9,8 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/savannah-test.XXXXXX")"
 trap 'chmod -R u+w "$work"; rm -rf "$work"' EXIT
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@localhost GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@localhost
 export GIT_CONFIG_GLOBAL=/dev/null
+# Git tidies up in the background now and then, and would still write in a folder that is being removed.
+export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=gc.auto GIT_CONFIG_VALUE_0=0 GIT_CONFIG_KEY_1=maintenance.auto GIT_CONFIG_VALUE_1=false
 ardia="$work/ardia" ours="$work/ours"
 
 ok() { printf '  ok  %s\n' "$1"; }
@@ -348,6 +350,25 @@ part_sync_laws() {
   is "and is undone" "$(git -C "$ours" rev-parse HEAD) $(git -C "$ours" status --porcelain)" "$head "
   git -C "$ardia" tag -d v1.0.0 v1.1.0 v1.2.0 >/dev/null && git -C "$ours" tag -d v1.0.0 v1.1.0 v1.2.0 >/dev/null
   refuses "no release at all is said" "no release" sync
+}
+
+# As GitHub makes the tree.
+part_at_once() {
+  start
+  works "a tree without patches can be made at once" tree
+  swap "$ours/build/tree/src/bar.rs" '^line 10$' 'line 10 glow'
+  tool save 10-glow
+  swap "$ours/build/tree/src/bar.rs" 'line 10 glow' 'line 10 glow more'
+  tool save 20-more
+  local one; one="$(git -C "$ours/build/tree" rev-parse 'HEAD^{tree}')"
+  rm "$ours/build/tree.key"
+  export SAVANNAH_AT_ONCE=yes
+  works "all patches at once" tree
+  is "in one commit" "$(git -C "$ours/build/tree" log --format=%s | wc -l | tr -d ' ')" 1
+  is "give the same files" "$(git -C "$ours/build/tree" rev-parse 'HEAD^{tree}')" "$one"
+  works "and check agrees" check
+  swap "$ours/savannah/patches/20-more.patch" '^-line 10 glow$' '-line 10 other'
+  refuses "one that doesn't apply is named here too" "BROKEN  20-more" tree
 }
 
 part_tree_names() {

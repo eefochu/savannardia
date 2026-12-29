@@ -58,6 +58,13 @@ test("a draft is only made when GitHub said there is none", (t) => {
   }
 });
 
+test("everything passed only when nothing did anything else", (t) => {
+  const { text } = script("$RESULTS");
+  const status = (RESULTS) => spawnSync("bash", ["-e", "-c", text], { env: { ...process.env, RESULTS } }).status;
+  assert.equal(status("skipped success success"), 0);
+  for (const result of ["failure", "cancelled", "abandoned", "timed_out"]) assert.notEqual(status(`success ${result} success`), 0, result);
+});
+
 test("nothing from outside is put into a script, and every action is one exact version", () => {
   assert.ok(scripts.length > 20);
   for (const { text } of scripts) assert.doesNotMatch(text, /\$\{\{/);
@@ -78,4 +85,13 @@ test("only these jobs may write, and only this", () => {
   }
   assert.deepEqual(may, ["provenance attestations: write", "provenance id-token: write", "release contents: write", "quiet actions: write"]);
   assert.doesNotMatch(lines.join("\n"), /write-all/);
+});
+
+test("no variable of the workflow is one that Ardia's own tests read", () => {
+  for (const line of lines) assert.doesNotMatch(line, /^\s+(SEED|ITERATIONS): /);
+});
+
+test("only a release is compiled on a machine whose minutes are counted", () => {
+  const counted = lines.filter((line) => /runs-on:.*blacksmith|vars\./.test(line));
+  assert.deepEqual(counted.map((line) => line.trim()), ["runs-on: ${{ (github.ref_type == 'tag' || inputs.dry_run) && 'blacksmith-8vcpu-windows-2025' || 'windows-2025' }}"]);
 });

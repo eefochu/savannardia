@@ -27,7 +27,7 @@ index 287957a9bea8012c5fa3ff5132a26caeb0cf7279..cbce3ec926c68314aee466404525eaa3
      } else if menu {
          full_screen_menu_right(frame) + LIGHTS_GAP
 diff --git a/crates/ardia-ui/src/window/caption_buttons.rs b/crates/ardia-ui/src/window/caption_buttons.rs
-index 6287ecfa16fb21daf83ef6f660f4d3577a04301f..66c4638a9e994010e8e6273b3c106ed442f43720 100644
+index 6287ecfa16fb21daf83ef6f660f4d3577a04301f..ab5a37f5f8b8441f092f1a2968d4ce657e46b257 100644
 --- a/crates/ardia-ui/src/window/caption_buttons.rs
 +++ b/crates/ardia-ui/src/window/caption_buttons.rs
 @@ -300,6 +300,9 @@ pub struct Placement {
@@ -90,3 +90,11 @@ index 6287ecfa16fb21daf83ef6f660f4d3577a04301f..66c4638a9e994010e8e6273b3c106ed4
      let Some(corner) = c.layout.caption_corner else {
          return Vec::new();
      };
+@@ -1362,6 +1370,7 @@ pub fn strip_peek_controls(
+     frame: WindowFrame,
+     corner_holds_captions: bool,
+ ) -> Vec<Control> {
++    if crate::savannah::caption::on() { return vec![Control::Menu]; }
+     let cornered = if corner_holds_captions {
+         placement(platform, Spot::BareToolbar, maximized, frame).corner
+     } else {
