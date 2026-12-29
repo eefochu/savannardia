@@ -76,7 +76,7 @@ index 7136a3d149b7864442303626e67eba0118ae628d..88dcd0192af0e7434d9e249a45c324b6
          } else {
              page
 diff --git a/crates/ardia-ui/src/window/browser_window.rs b/crates/ardia-ui/src/window/browser_window.rs
-index c98d58bc2a7a4b77d003ab13560cf509c3cee9a5..4ff2a7e2ae7e858b57efb0e4baa72735e8649caa 100644
+index 7f93edea93327f8c2261d246741b10a8a3e61317..bb52fb3c5429f4eff989b615afc6267a061798e2 100644
 --- a/crates/ardia-ui/src/window/browser_window.rs
 +++ b/crates/ardia-ui/src/window/browser_window.rs
 @@ -6510,6 +6510,7 @@ impl BrowserWindowView {
@@ -88,7 +88,7 @@ index c98d58bc2a7a4b77d003ab13560cf509c3cee9a5..4ff2a7e2ae7e858b57efb0e4baa72735
                  } else {
                      live
 diff --git a/crates/ardia-ui/src/window/layout.rs b/crates/ardia-ui/src/window/layout.rs
-index a6b5b70946c7dc78b0f077c283c4180571564753..0fb07fc1c499eb95ddfca3b81046747a6838a1cc 100644
+index a6b5b70946c7dc78b0f077c283c4180571564753..7fc1514ca480733a959ca29dd986a1bda7de50ac 100644
 --- a/crates/ardia-ui/src/window/layout.rs
 +++ b/crates/ardia-ui/src/window/layout.rs
 @@ -292,7 +292,7 @@ pub fn window_corner_in(measured: Option<crate::host::WindowCorner>) -> crate::h
@@ -96,7 +96,7 @@ index a6b5b70946c7dc78b0f077c283c4180571564753..0fb07fc1c499eb95ddfca3b81046747a
      crate::host::WindowCorner {
          current: corner.current / scale,
 -        windowed: corner.windowed / scale,
-+        windowed: crate::savannah::caption::page_corner(corner.windowed) / scale,
++        windowed: crate::savannah::round_page::window_corner(corner.windowed, scale),
      }
  }
  

@@ -380,6 +380,49 @@ await check("the window's buttons come at its top edge, over a page that stays s
   assert.ok(left < 200, `they stayed: ${left} pixels differ`);
   return `${came} pixels changed`;
 });
+/** Up to the window's top edge one step at a time, as a hand does it, and onto the close button. */
+async function toClose() {
+  for (const y of [70, 30, 12, 6, 2, 0]) {
+    await machine.move(...at(900, y));
+    await sleep(60);
+  }
+  await sleep(700);
+  await machine.move(...at(WINDOW.right - 20, 14));
+}
+const red = ([r, g, b]) => r - g > 80 && r - b > 80;
+await check("without a frame the page goes up to the top edge, and the buttons still come there", async () => {
+  await ask("settings.set", { values: { pageFrame: 0 } });
+  await machine.move("900", "400");
+  await sleep(1500);
+  const page = await shoot("frameless");
+  await toClose();
+  const close = await shoot("frameless-close");
+  await machine.move("900", "400");
+  await ask("settings.set", { values: { pageFrame: 9 } });
+  await sleep(1500);
+  // The page begins with this orange. Windows needs up to three rows for the pointer.
+  for (let y = windows ? 4 : 1; y < 8; y++) {
+    const seen = color(page, 900, WINDOW.top + y);
+    assert.ok([245, 179, 92].every((part, index) => Math.abs(part - seen[index]) < 14), `row ${y} is ${seen}`);
+  }
+  assert.ok(red(color(close, WINDOW.right - 40, WINDOW.top + 6)), "no close button at the top edge");
+});
+await check("a hidden row of tabs along the top brings the window's buttons at its end", async () => {
+  await ask("settings.set", { values: { tabLayout: "top" } });
+  await sleep(1500);
+  await shoot("tabs-along-the-top");
+  await command("toggleSidebar");
+  await machine.move("900", "400");
+  await sleep(1000);
+  await shoot("tabs-hidden");
+  await toClose();
+  const close = await shoot("tabs-hidden-close");
+  await machine.move("900", "400");
+  await command("toggleSidebar");
+  await ask("settings.set", { values: { tabLayout: "sidebar" } });
+  await sleep(1500);
+  assert.ok(red(color(close, WINDOW.right - 40, WINDOW.top + 6)), "no close button at the end of the tabs");
+});
 await check("a sidebar on the right has the window's buttons in its first row, and a menu for the rest", async () => {
   const left = await shoot("window-left");
   await ask("settings.set", { values: { sidebarSide: "right" } });
