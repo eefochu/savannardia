@@ -49,6 +49,41 @@ index 721768334ba2fc48d5b45c0200cba3b8ec211026..9b88b7b4a430081607d5ad6432db11c4
  }
  
  pub fn t(english: &'static str) -> &'static str {
+diff --git a/crates/ardia-ui/src/settings/extras.rs b/crates/ardia-ui/src/settings/extras.rs
+index 84534f2c0dfbf91df6339ae67fb7220fb3150030..98f7137ab64b19f3bbd5f69c3c71c07f7bc48137 100644
+--- a/crates/ardia-ui/src/settings/extras.rs
++++ b/crates/ardia-ui/src/settings/extras.rs
+@@ -1143,7 +1143,7 @@ fn intro(p: &crate::look::Palette, text: &str) -> AnyElement {
+         .px(px(space::S))
+         .mb(px(space::XS))
+         .text_color(p.text_secondary)
+-        .child(text.to_owned())
++        .child(crate::i18n::text(text))
+         .into_any_element()
+ }
+ 
+@@ -1354,7 +1354,7 @@ pub fn manager_options(
+     let off_plugin = stored
+         .filter(|stored| *stored != effective && choice_plugin(stored).is_some())
+         .map(str::to_owned);
+-    let mut options = vec![("ardia".to_owned(), "Ardia".to_owned(), false)];
++    let mut options = vec![("ardia".to_owned(), "savannardia".to_owned(), false)];
+     options.extend(
+         plugins
+             .iter()
+diff --git a/crates/ardia-ui/src/settings/updates.rs b/crates/ardia-ui/src/settings/updates.rs
+index 73bb1826b23405f3b9350e96f2bebcb4f853b151..a5d62858ad26c18d91b0d9cf224585fe5f2420ca 100644
+--- a/crates/ardia-ui/src/settings/updates.rs
++++ b/crates/ardia-ui/src/settings/updates.rs
+@@ -12,7 +12,7 @@ use crate::scale::px;
+ use crate::settings::SettingsWindowView;
+ 
+ pub const COMMAND: &str = "settings:updates:";
+-pub const APP: &str = "Ardia";
++pub const APP: &str = "savannardia";
+ pub const NOT_SET_UP: &str = "Updates aren't set up for this build.";
+ pub const FOLLOW_EVERY: Duration = Duration::from_millis(400);
+ pub const FOLLOW_FOR: Duration = Duration::from_secs(120);
 diff --git a/crates/ardia-ui/src/window/page_overlays.rs b/crates/ardia-ui/src/window/page_overlays.rs
 index 22fe18e71bbef4c95f1342a713f568a0723b82ff..4efe1c1d144671b8d9d52b8dba84927d164f0cae 100644
 --- a/crates/ardia-ui/src/window/page_overlays.rs

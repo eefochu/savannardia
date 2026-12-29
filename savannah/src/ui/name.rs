@@ -14,6 +14,7 @@ const MORE: &[&str] = &[
     "About Ardia",
     "A program that isn't part of Ardia asks before it can control Ardia. The ones you allowed for 30 minutes or always are listed here. You haven't allowed any.",
     "Ardia control: the ardia command and programs you let in can use every tab and page, your signed-in sites, and uploads and downloads",
+    "Subprocesses: Puts the ardia command on your PATH so terminals, scripts and agents can run it even while Ardia is closed",
     "Are you sure you want to quit Ardia?",
     "Ardia couldn't start",
     "Ardia is already open",
