@@ -1,0 +1,71 @@
+Ardia's own texts say savannardia: its menus, settings, dialogs and the control pill.
+
+diff --git a/crates/ardia-app/src/control_doorbell.rs b/crates/ardia-app/src/control_doorbell.rs
+index 57efd2352380427c86aaa500d3925335e6590abc..fd54e2b32eab34a8d19e071a10a35cda351be2d4 100644
+--- a/crates/ardia-app/src/control_doorbell.rs
++++ b/crates/ardia-app/src/control_doorbell.rs
+@@ -32,10 +32,10 @@ pub const QUIET_AFTER_REFUSAL: f64 = 30.0;
+ pub const REFUSED_TOOL_SECONDS: f64 = 60.0;
+ pub const TICK: Duration = Duration::from_secs(1);
+ pub const APPROVALS_RECHECK: Duration = Duration::from_secs(15);
+-pub const TITLE: &str = "A program wants to control Ardia";
+-pub const WHAT_IT_CAN_DO: &str = "It could open, read and change your tabs and pages, with your logins, as the ardia command can.";
++pub const TITLE: &str = "A program wants to control savannardia";
++pub const WHAT_IT_CAN_DO: &str = "It could open, read and change your tabs and pages, with your logins, as the savannardia command can.";
+ pub const ONLY_ONCE: &str =
+-    "Ardia can't recognize this program next time, so it can only be allowed once.";
++    "savannardia can't recognize this program next time, so it can only be allowed once.";
+ pub const REMEMBER_CHOICES: &[(&str, Outcome)] = &[
+     ("Allow Once", Outcome::Once),
+     ("Allow for 30 Minutes", Outcome::HalfHour),
+diff --git a/crates/ardia-app/src/shell/menu.rs b/crates/ardia-app/src/shell/menu.rs
+index 3c014cbbf5aa8a4dce85f514ed9dda6c2b9ff0b1..8e22a56a0ce2a32750a5ebfc16304100884aa0aa 100644
+--- a/crates/ardia-app/src/shell/menu.rs
++++ b/crates/ardia-app/src/shell/menu.rs
+@@ -399,9 +399,6 @@ fn localize_menu_list(menus: &mut [ardia_engine::macos::menu::Menu], inside_book
+ }
+ 
+ pub fn localize_menus(menus: &mut [ardia_engine::macos::menu::Menu]) {
+-    if ardia_ui::i18n::active() == ardia_ui::i18n::Locale::English {
+-        return;
+-    }
+     localize_menu_list(menus, false);
+ }
+ 
+diff --git a/crates/ardia-ui/src/i18n/mod.rs b/crates/ardia-ui/src/i18n/mod.rs
+index 721768334ba2fc48d5b45c0200cba3b8ec211026..9b88b7b4a430081607d5ad6432db11c468d16bfd 100644
+--- a/crates/ardia-ui/src/i18n/mod.rs
++++ b/crates/ardia-ui/src/i18n/mod.rs
+@@ -109,10 +109,10 @@ pub fn with_locale<R>(locale: Locale, run: impl FnOnce() -> R) -> R {
+ }
+ 
+ pub fn lookup(locale: Locale, english: &str) -> Option<&'static str> {
+-    match locale {
++    crate::savannah::name::ours(english, match locale {
+         Locale::English => None,
+         Locale::SimplifiedChinese => ZH_HANS.get(english).map(String::as_str),
+-    }
++    })
+ }
+ 
+ pub fn t(english: &'static str) -> &'static str {
+diff --git a/crates/ardia-ui/src/window/page_overlays.rs b/crates/ardia-ui/src/window/page_overlays.rs
+index 22fe18e71bbef4c95f1342a713f568a0723b82ff..4efe1c1d144671b8d9d52b8dba84927d164f0cae 100644
+--- a/crates/ardia-ui/src/window/page_overlays.rs
++++ b/crates/ardia-ui/src/window/page_overlays.rs
+@@ -84,12 +84,12 @@ pub fn control_line(caller: Option<&ControlCaller>) -> (String, String, String)
+         None => (
+             "A program".to_owned(),
+             String::new(),
+-            " is controlling Ardia".to_owned(),
++            " is controlling savannardia".to_owned(),
+         ),
+         Some(caller) => {
+             let suffix = match caller.title.as_deref() {
+-                Some(title) if !title.is_empty() => format!(" is controlling Ardia — {title}"),
+-                _ => " is controlling Ardia".to_owned(),
++                Some(title) if !title.is_empty() => format!(" is controlling savannardia — {title}"),
++                _ => " is controlling savannardia".to_owned(),
+             };
+             (String::new(), caller.name.clone(), suffix)
+         }

@@ -145,11 +145,13 @@ cd ../savannah-before
 <p><b>On Linux and Windows</b> there is no glass. Pop-ups get the same color on a solid ground, and the slider for solidness is gone.</p>
 <h3>The savannardia command and MCP server</h3>
 <p>On the Mac and Linux. Windows has neither yet.</p>
-<p>Ardia’s own command, pointed at this app. <code>./savannah.sh install</code> links it at <code>~/.local/bin/savannardia</code>. <code>ardia</code> stays Ardia’s. Everything after the name is the same: <code>savannardia tabs</code>, <code>savannardia browse here</code>. The help still says “ardia”, because the program inside is Ardia’s.</p>
+<p>Ardia’s own command, pointed at this app. <code>./savannah.sh install</code> links it at <code>~/.local/bin/savannardia</code>. The program behind it is <code>savannardia-core</code>, which is the name Settings lists it under once you let it in. With it there, this app doesn’t install Ardia’s <code>ardia</code>. Everything after the name is the same: <code>savannardia tabs</code>, <code>savannardia browse here</code>. The help still says “ardia”, because the program inside is Ardia’s.</p>
 <pre><code>savannardia mcp install      # Claude Code and Codex, or --client claude
 savannardia mcp status
 savannardia mcp uninstall</code></pre>
-<p>For another client, set the command to <code>savannardia</code> with the one argument <code>mcp</code>. It needs Command Line installed under Settings → Plugins, here or in Ardia, and <b>Settings → Advanced → Let programs control Ardia</b> on. The script is <code>savannah/cli/savannardia</code>.</p>
+<p>For another client, set the command to <code>savannardia</code> with the one argument <code>mcp</code>. It needs <b>Settings → Advanced → Let programs control savannardia</b> on. The script is <code>savannah/cli/savannardia</code>, its patches are beside it, and Settings knows of it through <code>command.rs</code> and <code>98-own-command.patch</code>.</p>
+<h3>Its own name</h3>
+<p>Ardia’s menus, settings and dialogs say savannardia. <code>name.rs</code> has the texts that aren’t in Ardia’s translations, and those that do mean Ardia, such as its phone app and report server. Remove it with <code>98-own-name.patch</code> and <code>pub mod name;</code>.</p>
 <h3>Terminal</h3>
 <p>⌃⌘T opens a card beside the page, on the side your sidebar isn’t on, with your AI agent in it. It starts the first time you open it, and goes on running while it is hidden. Drag its edge, or use the slider under Settings → Automations → Terminal and AI agents, where you can also turn it off.</p>
 <p><b>Right-click an agent to unload or quit it.</b> Unload ends the program and frees its memory. Its session is kept, also when you quit the browser, and goes on when you start the agent again. Quit Session ends both, so the next start is a new session. <code>terminal/Session.swift</code> finds the session where each agent keeps it.</p>

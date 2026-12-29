@@ -1,22 +1,21 @@
 #!/bin/sh
-# The `ardia` command of the version Ardia ships, from its sources with our patch, into <out>/bin.
+# The `ardia` command of the version Ardia ships, from its sources with our patches, into <out>/bin.
 #   savannah/cli/build.sh <Ardia's sources> <cache> <out>
-# Built once per version and patch: the browser asks whether to let a program in once for each build of it.
+# Built once per version and patches: the browser asks whether to let a program in once for each build of it.
 # When it can't be built <out> is left empty, and savannardia uses Ardia's own command.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 pins=$1/apps/browser/official-plugins.json cache=$2 out=$3
-patch=$here/still-shots.patch
 rm -rf "$out"
 
 without() { echo "  Ardia's own command is used, so the page flickers when an agent takes a picture of it: $1"; exit 0; }
 
 version=$(awk '/"name": "cli"/ { on = 1 } on && /"version":/ { gsub(/[^0-9.]/, ""); print; exit }' "$pins")
 [ -n "$version" ] || without "its version isn't in official-plugins.json"
-key=$version-$(shasum -a 256 <"$patch" | cut -c1-12)
+key=$version-$(cat "$here"/*.patch | shasum -a 256 | cut -c1-12)
 
-if [ ! -x "$cache/$key/bin/ardia-core" ]; then
+if [ ! -x "$cache/$key/bin/savannardia-core" ]; then
   PATH="$PATH:$HOME/.bun/bin"
   command -v bun >/dev/null || without "building it needs bun (https://bun.sh)"
   work=$(mktemp -d "${TMPDIR:-/tmp}/savannah-cli.XXXXXX")
@@ -25,8 +24,9 @@ if [ ! -x "$cache/$key/bin/ardia-core" ]; then
   curl -fsSL --max-time 120 "https://codeload.github.com/ardia-browser/plugins/tar.gz/refs/tags/cli-v$version" -o "$work/src.tgz" \
     || without "the sources of $version couldn't be fetched"
   tar xzf "$work/src.tgz" -C "$work/src" --strip-components 1
-  (cd "$work/src" && patch -p1 -s -f <"$patch" >"$work/log" 2>&1) \
-    || without "savannah/cli/still-shots.patch doesn't fit $version. If Ardia fixed it, delete savannah/cli/build.sh and the patch"
+  for patch in "$here"/*.patch; do
+    (cd "$work/src" && patch -p1 -s -f <"$patch" >"$work/log" 2>&1) || without "savannah/cli/${patch##*/} doesn't fit $version"
+  done
   sh "$work/src/plugins/cli/ts/scripts/build.sh" --version "$version" --out "$work/built/bin/ardia" >"$work/log" 2>&1 \
     || { tail -5 "$work/log" >&2; without "$version didn't build (above)"; }
   [ "$("$work/built/bin/ardia" --version)" = "ardia $version" ] || without "what was built doesn't run"
