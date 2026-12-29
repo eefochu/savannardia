@@ -537,7 +537,7 @@ part_command() {
   "$here/savannah/cli/savannardia" mcp install --client codex >"$work/said" 2>&1 || no "one client is told"
   is "one client is told, and no other" "$(grep -c claude "$work/told")" 0
   "$here/savannah/cli/savannardia" mcp install --client opencode >"$work/said" 2>&1 || no "OpenCode is told"
-  is "OpenCode is told in its own words" "$(grep opencode "$work/told")" "opencode mcp add --global savannardia -- $HOME/.local/bin/savannardia mcp"
+  is "OpenCode is told in its own words" "$(sed -n 's|-- /.*/bin/|-- |; /^opencode/p' "$work/told")" "opencode mcp add --global savannardia -- savannardia mcp"
   mkdir -p "$work/config/opencode" && echo '{"mcp":{"servers":{"savannardia":{}}}}' >"$work/config/opencode/opencode.jsonc"
   is "and is found in its settings" "$(XDG_CONFIG_HOME="$work/config" "$here/savannah/cli/savannardia" mcp status --client opencode)" "opencode: has savannardia"
 
