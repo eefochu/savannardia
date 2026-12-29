@@ -32,8 +32,6 @@ const BADGE: f32 = 34.0;
 /// Between the profile's name and the window's buttons, where the address is over the page.
 const NAME_GAP: f32 = 4.0;
 
-const MORE: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5L6.5 7 3 10.5M7.5 3.5L11 7l-3.5 3.5"/></svg>"##;
-
 crate::window::forget::window_state! {
     static WIDTHS: HashMap<WindowId, f32>;
 }
@@ -176,13 +174,7 @@ pub fn more(c: &Chrome) -> Option<AnyElement> {
             .on_click(move |_, window, cx| {
                 emit.send(Msg::Menu(Some((MenuTarget::Reload(tab.clone()), below))), window, cx)
             })
-            .child(
-                gpui::svg()
-                    .data(MORE.as_bytes())
-                    .flex_none()
-                    .size(px(super::nav::size(TOOLBAR.glyph)))
-                    .text_color(c.p.text_secondary),
-            )
+            .child(super::sharp::more(super::nav::size(TOOLBAR.glyph), c.p.text_secondary))
             .into_any_element(),
     )
 }

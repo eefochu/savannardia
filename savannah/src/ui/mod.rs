@@ -17,6 +17,7 @@ pub mod reveal;
 pub mod right;
 pub mod round_page;
 pub mod share;
+pub mod sharp;
 pub mod tab_shadow;
 pub mod terminal;
 

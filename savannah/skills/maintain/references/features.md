@@ -8,7 +8,7 @@ noted. If this list and the folders disagree, the folders are right: fix the lis
 | Feature | Native file | Patch | Setting |
 | --- | --- | --- | --- |
 | Shared start and modules | `../app.rs`, `../theme.rs`, `mod.rs` | `00-core` | keep, always |
-| Navigation icon size | `nav.rs` | `10-nav-icons` | `navIconSize` (null is Ardia's) |
+| Navigation icon size, and its marks on whole pixels | `nav.rs`, `sharp.rs` | `10-nav-icons` | `navIconSize` (null is Ardia's) |
 | Glow while loading | `glow.rs` | `20-loading-glow` | `loadingGlow` |
 | Accent colours | `../accent.rs` | `25-accent` | `accentColors` |
 | Colour wheel | `wheel.rs` | `35-color-wheel` | `wheelProfiles`, `colorWheel` |

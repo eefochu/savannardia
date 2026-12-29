@@ -7,6 +7,7 @@
 use ardia_theme::layout::toolbar;
 use ardia_theme::tokens::IconButtonSize;
 use ardia_theme::tokens::icon_button::TOOLBAR;
+use gpui::Window;
 
 use crate::icon_picker::symbols::SymbolWeight;
 use crate::sidebar::header::{HeaderButton, TOOLS_PITCH};
@@ -46,9 +47,10 @@ pub fn button(ardias: IconButtonSize) -> IconButtonSize {
     }
 }
 
-/// Stop takes reload's place while a page loads, so it scales with it.
-pub fn stop() -> f32 {
-    stop_beside(size(toolbar::GLYPH))
+/// Stop takes reload's place while a page loads, so it scales with it. How large it is, and its drawing.
+pub fn stop(window: &Window) -> (f32, &'static str) {
+    let reload = size(toolbar::GLYPH);
+    super::sharp::stop(reload, stop_beside(reload), window.scale_factor())
 }
 
 fn stop_beside(reload: f32) -> f32 {

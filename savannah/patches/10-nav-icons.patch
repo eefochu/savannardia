@@ -1,10 +1,10 @@
-Back, forward, reload and stop marks at a size of their own (navIconSize).
+Back, forward, reload and stop marks at a size of their own (navIconSize), and on whole pixels where they are few.
 
 diff --git a/crates/ardia-ui/src/content/nav_buttons.rs b/crates/ardia-ui/src/content/nav_buttons.rs
-index 885338e680c334a09e0e648c58669c0834e0ab53..65c71e38ee6ed3d57d3231f743b7c0dedb5d6675 100644
+index 885338e680c334a09e0e648c58669c0834e0ab53..f063a5aa2347d92738a1c9a48341b1062148be82 100644
 --- a/crates/ardia-ui/src/content/nav_buttons.rs
 +++ b/crates/ardia-ui/src/content/nav_buttons.rs
-@@ -117,8 +117,8 @@ fn glyph(icon: Icon, side: f32, color: Hsla, pose: Pose) -> gpui::Div {
+@@ -117,16 +117,16 @@ fn glyph(icon: Icon, side: f32, color: Hsla, pose: Pose) -> gpui::Div {
          .rotate(degrees(pose.rotation))
          .opacity(pose.opacity)
          .child(
@@ -15,12 +15,14 @@ index 885338e680c334a09e0e648c58669c0834e0ab53..65c71e38ee6ed3d57d3231f743b7c0de
          )
  }
  
-@@ -126,7 +126,7 @@ fn stop_glyph(color: Hsla, morph: Pose, reduce_motion: bool) -> impl IntoElement
+-fn stop_glyph(color: Hsla, morph: Pose, reduce_motion: bool) -> impl IntoElement {
++fn stop_glyph(color: Hsla, morph: Pose, reduce_motion: bool, (side, drawn): (f32, &str)) -> impl IntoElement {
      let mark = svg()
          .debug_selector(|| "nav-stop-glyph".into())
-         .data(Icon::XMark.svg().as_bytes())
+-        .data(Icon::XMark.svg().as_bytes())
 -        .size(px(toolbar::STOP_GLYPH))
-+        .size(px(crate::savannah::nav::stop()))
++        .data(drawn.as_bytes())
++        .size(px(side))
          .flex_none()
          .text_color(color.opacity(morph.opacity))
          .when(!reduce_motion, |mark| {
@@ -32,6 +34,15 @@ index 885338e680c334a09e0e648c58669c0834e0ab53..65c71e38ee6ed3d57d3231f743b7c0de
      IconButton::navigation_surface(
          id,
          label,
+@@ -688,7 +689,7 @@ impl RenderOnce for ReloadButton {
+                 )
+             })
+             .when(stop.opacity > 0.0, |this| {
+-                this.child(stop_glyph(color, stop, reduce))
++                this.child(stop_glyph(color, stop, reduce, crate::savannah::nav::stop(window)))
+             })
+     }
+ }
 diff --git a/crates/ardia-ui/src/content/toolbar.rs b/crates/ardia-ui/src/content/toolbar.rs
 index 2b6733cc127bddcb20c6111fefa00ffbbbb51426..ebab679a0e8dd90070dcea08f876bfa91208317d 100644
 --- a/crates/ardia-ui/src/content/toolbar.rs
@@ -45,6 +56,25 @@ index 2b6733cc127bddcb20c6111fefa00ffbbbb51426..ebab679a0e8dd90070dcea08f876bfa9
                          .color(bar.ink.icon)
                          .fills(bar.ink.hover, bar.ink.pressed)
                          .observed_control(crate::press_telemetry::dead_click::SIDEBAR_TOGGLE)
+diff --git a/crates/ardia-ui/src/primitives/icons/element.rs b/crates/ardia-ui/src/primitives/icons/element.rs
+index f314f60a18885a85059dd22904fa0e6f12ff3958..8a0b76c1ddbae4dcc23c69deb295aad510d10bd1 100644
+--- a/crates/ardia-ui/src/primitives/icons/element.rs
++++ b/crates/ardia-ui/src/primitives/icons/element.rs
+@@ -77,10 +77,12 @@ impl Element for IconElement {
+                 Err(error) => log::debug!("symbol {} failed to paint: {error}", self.icon.key()),
+             }
+         }
++        let pixels = f32::from(self.size) * window.scale_factor();
++        let (key, svg) = crate::savannah::sharp::drawing(self.icon, pixels);
+         let painted = window.paint_svg(
+             bounds,
+-            SharedString::new_static(self.icon.key()),
+-            Some(self.icon.svg().as_bytes()),
++            SharedString::new_static(key),
++            Some(svg.as_bytes()),
+             TransformationMatrix::unit(),
+             self.color,
+             cx,
 diff --git a/crates/ardia-ui/src/sidebar/header.rs b/crates/ardia-ui/src/sidebar/header.rs
 index 6b00df596d715789f4242df992c1e1294db471b0..60556ebcdfa79e58c012eae8cccfdd9d63d0ab77 100644
 --- a/crates/ardia-ui/src/sidebar/header.rs
