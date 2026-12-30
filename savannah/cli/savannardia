@@ -33,12 +33,16 @@ mcp_client() {
   case "$2" in claude) scope="--scope user" ;; opencode) scope=--global ;; esac
   # OpenCode has no command that removes one, its list leaves some out, and adding one again replaces it.
   opencode="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+  in=
+  for file in "$opencode/opencode.jsonc" "$opencode/opencode.json"; do
+    ! grep -qs '"savannardia"' "$file" || in="${in:+$in and }$file"
+  done
   case "$2 $1" in
     'opencode uninstall')
-      echo "opencode: take savannardia out of $opencode/opencode.jsonc yourself, it has no command for that"
+      if [ -n "$in" ]; then echo "$2: take savannardia out of $in yourself, it has no command for that"; else echo "$2: savannardia wasn't there"; fi
       return 0 ;;
     'opencode status')
-      if grep -qs '"savannardia"' "$opencode/opencode.jsonc" "$opencode/opencode.json"; then echo "$2: has savannardia"; else echo "$2: doesn't have savannardia"; fi
+      if [ -n "$in" ]; then echo "$2: has savannardia"; else echo "$2: doesn't have savannardia"; fi
       return 0 ;;
   esac
   case "$1" in

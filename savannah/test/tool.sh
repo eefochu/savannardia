@@ -540,6 +540,10 @@ part_command() {
   is "OpenCode is told in its own words" "$(sed -n 's|-- /.*/bin/|-- |; /^opencode/p' "$work/told")" "opencode mcp add --global savannardia -- savannardia mcp"
   mkdir -p "$work/config/opencode" && echo '{"mcp":{"servers":{"savannardia":{}}}}' >"$work/config/opencode/opencode.jsonc"
   is "and is found in its settings" "$(XDG_CONFIG_HOME="$work/config" "$here/savannah/cli/savannardia" mcp status --client opencode)" "opencode: has savannardia"
+  is "which one has it is said when it is to go" "$(XDG_CONFIG_HOME="$work/config" "$here/savannah/cli/savannardia" mcp uninstall --client opencode)" "opencode: take savannardia out of $work/config/opencode/opencode.jsonc yourself, it has no command for that"
+  mv "$work/config/opencode/opencode.jsonc" "$work/config/opencode/opencode.json"
+  is "also when it is the other one" "$(XDG_CONFIG_HOME="$work/config" "$here/savannah/cli/savannardia" mcp uninstall --client opencode)" "opencode: take savannardia out of $work/config/opencode/opencode.json yourself, it has no command for that"
+  is "and nothing is to go where it never was" "$(XDG_CONFIG_HOME="$work/none" "$here/savannah/cli/savannardia" mcp uninstall --client opencode)" "opencode: savannardia wasn't there"
 
   # With both there, the app's own is the one that runs.
   mkdir -p "$work/app/command/bin"
@@ -552,7 +556,7 @@ part_command() {
   local key
   mkdir -p "$work/ardia/apps/browser"
   printf '"name": "cli",\n"version": "1.2.3",\n' >"$work/ardia/apps/browser/official-plugins.json"
-  key="1.2.3-$(cat "$here"/savannah/cli/*.patch | shasum -a 256 | cut -c1-12)"
+  key="1.2.3-$(cat "$here"/savannah/cli/*.patch "$here/savannah/cli/build.sh" | shasum -a 256 | cut -c1-12)"
   mkdir -p "$work/kept/$key/bin" && cp "$work/bin/ardia" "$work/kept/$key/bin/savannardia-core"
   instead cp <<'CP'
 if [[ "$1" == -cR ]]; then mkdir -p "$3"; exit 1; fi

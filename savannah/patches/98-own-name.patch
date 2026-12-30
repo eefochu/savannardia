@@ -1,20 +1,20 @@
 Ardia's own texts say savannardia: its menus, settings, dialogs and the control pill.
 
 diff --git a/crates/ardia-app/src/control_doorbell.rs b/crates/ardia-app/src/control_doorbell.rs
-index 57efd2352380427c86aaa500d3925335e6590abc..fd54e2b32eab34a8d19e071a10a35cda351be2d4 100644
+index 57efd2352380427c86aaa500d3925335e6590abc..3a57e3af6769820d7b7f1793bf108b681cef70c7 100644
 --- a/crates/ardia-app/src/control_doorbell.rs
 +++ b/crates/ardia-app/src/control_doorbell.rs
-@@ -32,10 +32,10 @@ pub const QUIET_AFTER_REFUSAL: f64 = 30.0;
+@@ -32,10 +32,9 @@ pub const QUIET_AFTER_REFUSAL: f64 = 30.0;
  pub const REFUSED_TOOL_SECONDS: f64 = 60.0;
  pub const TICK: Duration = Duration::from_secs(1);
  pub const APPROVALS_RECHECK: Duration = Duration::from_secs(15);
 -pub const TITLE: &str = "A program wants to control Ardia";
 -pub const WHAT_IT_CAN_DO: &str = "It could open, read and change your tabs and pages, with your logins, as the ardia command can.";
-+pub const TITLE: &str = "A program wants to control savannardia";
-+pub const WHAT_IT_CAN_DO: &str = "It could open, read and change your tabs and pages, with your logins, as the savannardia command can.";
- pub const ONLY_ONCE: &str =
+-pub const ONLY_ONCE: &str =
 -    "Ardia can't recognize this program next time, so it can only be allowed once.";
-+    "savannardia can't recognize this program next time, so it can only be allowed once.";
++pub const TITLE: &str = ardia_ui::savannah::name::WANTS_CONTROL;
++pub const WHAT_IT_CAN_DO: &str = ardia_ui::savannah::name::WHAT_IT_CAN_DO;
++pub const ONLY_ONCE: &str = ardia_ui::savannah::name::ONLY_ONCE;
  pub const REMEMBER_CHOICES: &[(&str, Outcome)] = &[
      ("Allow Once", Outcome::Once),
      ("Allow for 30 Minutes", Outcome::HalfHour),
@@ -50,7 +50,7 @@ index 721768334ba2fc48d5b45c0200cba3b8ec211026..9b88b7b4a430081607d5ad6432db11c4
  
  pub fn t(english: &'static str) -> &'static str {
 diff --git a/crates/ardia-ui/src/settings/extras.rs b/crates/ardia-ui/src/settings/extras.rs
-index 84534f2c0dfbf91df6339ae67fb7220fb3150030..98f7137ab64b19f3bbd5f69c3c71c07f7bc48137 100644
+index 84534f2c0dfbf91df6339ae67fb7220fb3150030..f476cd32afb6c1a34adc679d07b19d041386cf1d 100644
 --- a/crates/ardia-ui/src/settings/extras.rs
 +++ b/crates/ardia-ui/src/settings/extras.rs
 @@ -1143,7 +1143,7 @@ fn intro(p: &crate::look::Palette, text: &str) -> AnyElement {
@@ -67,12 +67,12 @@ index 84534f2c0dfbf91df6339ae67fb7220fb3150030..98f7137ab64b19f3bbd5f69c3c71c07f
          .filter(|stored| *stored != effective && choice_plugin(stored).is_some())
          .map(str::to_owned);
 -    let mut options = vec![("ardia".to_owned(), "Ardia".to_owned(), false)];
-+    let mut options = vec![("ardia".to_owned(), "savannardia".to_owned(), false)];
++    let mut options = vec![("ardia".to_owned(), crate::savannah::name::OURS.to_owned(), false)];
      options.extend(
          plugins
              .iter()
 diff --git a/crates/ardia-ui/src/settings/updates.rs b/crates/ardia-ui/src/settings/updates.rs
-index 73bb1826b23405f3b9350e96f2bebcb4f853b151..a5d62858ad26c18d91b0d9cf224585fe5f2420ca 100644
+index 73bb1826b23405f3b9350e96f2bebcb4f853b151..83a2a1f2c4f60d416e2d1082fadccd04de88eb0f 100644
 --- a/crates/ardia-ui/src/settings/updates.rs
 +++ b/crates/ardia-ui/src/settings/updates.rs
 @@ -12,7 +12,7 @@ use crate::scale::px;
@@ -80,27 +80,20 @@ index 73bb1826b23405f3b9350e96f2bebcb4f853b151..a5d62858ad26c18d91b0d9cf224585fe
  
  pub const COMMAND: &str = "settings:updates:";
 -pub const APP: &str = "Ardia";
-+pub const APP: &str = "savannardia";
++pub const APP: &str = crate::savannah::name::OURS;
  pub const NOT_SET_UP: &str = "Updates aren't set up for this build.";
  pub const FOLLOW_EVERY: Duration = Duration::from_millis(400);
  pub const FOLLOW_FOR: Duration = Duration::from_secs(120);
 diff --git a/crates/ardia-ui/src/window/page_overlays.rs b/crates/ardia-ui/src/window/page_overlays.rs
-index 22fe18e71bbef4c95f1342a713f568a0723b82ff..4efe1c1d144671b8d9d52b8dba84927d164f0cae 100644
+index 22fe18e71bbef4c95f1342a713f568a0723b82ff..8feb3d3ac98630a1d215bc6e441be101e558ff7e 100644
 --- a/crates/ardia-ui/src/window/page_overlays.rs
 +++ b/crates/ardia-ui/src/window/page_overlays.rs
-@@ -84,12 +84,12 @@ pub fn control_line(caller: Option<&ControlCaller>) -> (String, String, String)
-         None => (
-             "A program".to_owned(),
-             String::new(),
--            " is controlling Ardia".to_owned(),
-+            " is controlling savannardia".to_owned(),
-         ),
-         Some(caller) => {
-             let suffix = match caller.title.as_deref() {
--                Some(title) if !title.is_empty() => format!(" is controlling Ardia — {title}"),
--                _ => " is controlling Ardia".to_owned(),
-+                Some(title) if !title.is_empty() => format!(" is controlling savannardia — {title}"),
-+                _ => " is controlling savannardia".to_owned(),
-             };
-             (String::new(), caller.name.clone(), suffix)
-         }
+@@ -1786,7 +1786,7 @@ fn control_pill(
+     hide_width: f32,
+     reduce_motion: bool,
+ ) -> AnyElement {
+-    let (lead, name, rest) = control_line(control.caller.as_ref());
++    let (lead, name, rest) = crate::savannah::name::controlling(control_line(control.caller.as_ref()));
+     let line = format!("{lead}{name}{rest}");
+     let stop_button = {
+         let button = PillButton::new("control-pill-stop", "Stop", c.p).chip();

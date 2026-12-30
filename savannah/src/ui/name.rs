@@ -7,7 +7,12 @@ use std::sync::LazyLock;
 use crate::i18n::{Locale, entries};
 
 const ARDIA: &str = "Ardia";
-const OURS: &str = "savannardia";
+pub const OURS: &str = "savannardia";
+
+/// What the question says when a program asks to control the browser.
+pub const WANTS_CONTROL: &str = "A program wants to control savannardia";
+pub const WHAT_IT_CAN_DO: &str = "It could open, read and change your tabs and pages, with your logins, as the savannardia command can.";
+pub const ONLY_ONCE: &str = "savannardia can't recognize this program next time, so it can only be allowed once.";
 
 /// Ardia's texts that aren't in its translations.
 const MORE: &[&str] = &[
@@ -58,7 +63,9 @@ fn renamed(text: &str) -> Option<String> {
     let new = text
         .replace(ARDIA, OURS)
         .replace("the ardia command", "the savannardia command")
-        .replace("run ardia ", "run savannardia ");
+        .replace("run ardia ", "run savannardia ")
+        .replace("ardia 命令", "savannardia 命令")
+        .replace("运行 ardia ", "运行 savannardia ");
     (new != text).then_some(new)
 }
 
@@ -69,6 +76,21 @@ pub fn ours(english: &str, translated: Option<&'static str>) -> Option<&'static 
         return translated;
     }
     NAMES.get(shown).map(String::as_str).or(translated)
+}
+
+/// The line on the control pill. Only its own words change: a program's name and title are its own.
+pub fn controlling((lead, name, rest): (String, String, String)) -> (String, String, String) {
+    const THEIRS: &str = " is controlling Ardia";
+    let rest = match rest.strip_prefix(THEIRS) {
+        Some(title) => format!(" is controlling {OURS}{title}"),
+        None => rest,
+    };
+    (lead, name, rest)
+}
+
+/// Whether a linked program is the browser's command, Ardia's or ours.
+pub fn is_command(program: &str) -> bool {
+    program == "ardia" || program == OURS
 }
 
 #[cfg(test)]
@@ -98,6 +120,18 @@ mod tests {
         with_locale(Locale::SimplifiedChinese, || {
             let shown = t("Drive Ardia from your terminal or an agent.");
             assert!(shown.contains("savannardia") && !shown.contains("Ardia"), "{shown}");
+            // Every one that names the command, however it is put, and no address or file name.
+            for (english, _) in crate::i18n::entries(Locale::SimplifiedChinese) {
+                let left = tr(english).split(|c: char| !c.is_ascii_alphanumeric() && !"./-_@:".contains(c)).any(|word| word == "ardia");
+                assert!(!left, "{english}: {}", tr(english));
+            }
+            assert!(tr("Programs like the ardia command can act in your signed-in pages.").starts_with("savannardia 命令"));
         });
+    }
+
+    #[test]
+    fn the_control_pill_keeps_what_a_program_calls_itself() {
+        let line = |rest: &str| super::controlling((String::new(), "Ardia Tool".into(), rest.into()));
+        assert_eq!(line(" is controlling Ardia — Ardia notes"), (String::new(), "Ardia Tool".into(), " is controlling savannardia — Ardia notes".into()));
     }
 }
