@@ -68,7 +68,8 @@ pub fn prepare(data_dir: &Path) {
     }
 }
 
-/// Has the Dock's icon follow a colour picked for it (`ui/icon_color.rs`).
+/// Has the Dock's icon follow a colour picked for it (`ui/icon_color.rs`), and every window work its
+/// colours out again, as drawing it once more does not (`ui/glass.rs`).
 pub(crate) fn icon_follows(app: &AppCoordinator) {
     static ONCE: std::sync::Once = std::sync::Once::new();
     let app = app.weak();
@@ -76,6 +77,7 @@ pub(crate) fn icon_follows(app: &AppCoordinator) {
         settings::on_change(move || {
             if let Some(app) = app.upgrade() {
                 app.sync_app_icon_on_stale(false);
+                app.signal.emit(ardia_ui::host_data::HostTopics::PLUGINS);
             }
         });
     });
