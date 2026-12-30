@@ -31,6 +31,8 @@ pub struct Settings {
     /// for a profile with no choice of its own in `wheel_profiles`.
     pub color_wheel: bool,
     pub wheel_profiles: BTreeMap<String, bool>,
+    /// The app icon's own colour in a profile, in place of its theme's.
+    pub icon_colors: BTreeMap<String, icon::IconColor>,
     /// Accents worked out as Savannah does.
     pub accent_colors: bool,
     /// The accent in the glass of every pop-up.
@@ -170,6 +172,13 @@ impl Settings {
                 .flatten()
                 .filter_map(|(profile, on)| Some((profile.clone(), on.as_bool()?)))
                 .collect(),
+            icon_colors: doc
+                .get("iconColors")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+                .filter_map(|(profile, color)| Some((profile.clone(), icon::IconColor::from_json(color)?)))
+                .collect(),
             accent_colors: flag("accentColors"),
             tinted_glass: flag("tintedGlass"),
             pop_ups: flag("popUps"),
@@ -215,6 +224,11 @@ impl Settings {
             .get(profile)
             .copied()
             .unwrap_or(self.color_wheel)
+    }
+
+    /// The icon colour picked for `profile`, whether or not it is switched on.
+    pub fn icon_color(&self, profile: &str) -> Option<icon::IconColor> {
+        self.icon_colors.get(profile).copied()
     }
 
     /// The rule that has Spoof Mode on for `host`, if any. A parent site's comes

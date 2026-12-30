@@ -1,0 +1,73 @@
+A profile's own colour for the Dock's icon: its switch in the theme editor, and the tint that follows it (iconColors).
+
+diff --git a/crates/ardia-app/src/app_icon_theme.rs b/crates/ardia-app/src/app_icon_theme.rs
+index c9c106cf0d1d5622aae004cb0b44e033310380b5..4950d94c7b7a91df310090cd40f9dec1369b853b 100644
+--- a/crates/ardia-app/src/app_icon_theme.rs
++++ b/crates/ardia-app/src/app_icon_theme.rs
+@@ -179,9 +179,6 @@ fn note_theme(seed: Option<(RgbaColor, bool)>) -> bool {
+ impl AppCoordinator {
+     fn app_icon_theme_seed(&self) -> Option<(RgbaColor, bool)> {
+         let state = self.store.snapshot();
+-        if !ardia_theme::savannah::icon::tinted(state.settings.app_icon_tint_with_theme) {
+-            return None;
+-        }
+         let system_dark = self.system_dark();
+         let profile_id = self
+             .command_window(&state)
+@@ -194,7 +191,10 @@ impl AppCoordinator {
+         let dark = state
+             .profile_theme(&profile_id, false, system_dark, false)
+             .dark();
+-        ardia_theme::winter_icon::theme_seed(&look, dark)
++        let follows = state.settings.app_icon_tint_with_theme;
++        ardia_theme::savannah::icon::seed(profile_id.as_str(), follows, dark, || {
++            ardia_theme::winter_icon::theme_seed(&look, dark)
++        })
+     }
+ 
+     pub(crate) fn app_icon_choices(&self) -> Vec<ardia_ui::AppIconChoice> {
+@@ -218,6 +218,7 @@ impl AppCoordinator {
+         if tinted {
+             self.signal.emit(ardia_ui::host_data::HostTopics::SYNC);
+         }
++        crate::boot::savannah::icon_follows(self);
+         with_dock_icon_restored(|restored| restored.store(true, Ordering::Release));
+         self.sync_app_icon_theme();
+     }
+diff --git a/crates/ardia-ui/src/theme_editor.rs b/crates/ardia-ui/src/theme_editor.rs
+index 43953bb6edaa1e4bcf4444ca8ffdb6a19614b0c9..1bd470a1be73a1c104d4edc61fb5fc440be7b9e3 100644
+--- a/crates/ardia-ui/src/theme_editor.rs
++++ b/crates/ardia-ui/src/theme_editor.rs
+@@ -755,7 +755,8 @@ impl ThemeEditor {
+                     .flex_col()
+                     .justify_center()
+                     .child(footer),
+-            );
++            )
++            .children(icon_color::section(self));
+         let surface = div()
+             .flex()
+             .flex_col()
+@@ -868,6 +869,9 @@ impl RenderOnce for EditorView {
+ #[path = "../../../savannah/src/ui/wheel.rs"]
+ mod wheel;
+ 
++#[path = "../../../savannah/src/ui/icon_color.rs"]
++mod icon_color;
++
+ pub fn texture_menu_items(current: ThemeTexture) -> Vec<crate::host::NativeMenuItem> {
+     ThemeTexture::ALL
+         .iter()
+diff --git a/crates/ardia-ui/src/winter_icon.rs b/crates/ardia-ui/src/winter_icon.rs
+index 8443d6df8971170004abd533933836775456d5ed..36fcc1e68a59c1bb3fb8d0c9df86cd4efdb0f5ab 100644
+--- a/crates/ardia-ui/src/winter_icon.rs
++++ b/crates/ardia-ui/src/winter_icon.rs
+@@ -295,7 +295,7 @@ mod tests {
+ 
+         let top_plate = tile.get_pixel(24, 24).0;
+         let front_body = tile.get_pixel(92, 92).0;
+-        let sun_center = tile.get_pixel(64, 31).0;
++        let sun_center = tile.get_pixel(48, 50).0;
+         assert_ne!(top_plate, front_body);
+         assert_ne!(sun_center, top_plate);
+         assert!(sun_center[0] > sun_center[2]);

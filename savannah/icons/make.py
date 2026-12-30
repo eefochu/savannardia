@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Draws every icon of ours from savannah.icon, the Icon Composer document beside this file.
+"""Draws every icon of ours, and savannah.icon, the Icon Composer document beside this file.
 
   python3 savannah/icons/make.py          needs Xcode 27 (ictool, iconutil) and Pillow with numpy
   python3 savannah/icons/make.py --sheet  also build/icons-sheet.png, to look at
 
-What it makes is committed, so building the app needs none of this. A colour is in LOOKS.
+What it makes is committed, so building the app needs none of this. A colour is in LOOKS, a shape in scene().
 """
-import copy, io, json, pathlib, shutil, subprocess, sys, tempfile
+import io, json, pathlib, shutil, subprocess, sys, tempfile
 
 import numpy as np
 from PIL import Image, ImageChops, ImageCms, ImageDraw, ImageFilter
@@ -16,17 +16,20 @@ root = here.parents[1]
 source = here / "savannah.icon"
 ICTOOL = "Applications/Icon Composer.app/Contents/Executables/ictool"
 
-# Ardia's id: our name, then the plate, the dunes and the sun, each from top to bottom.
-# The first two are the document itself, in its light and its dark look; theirs are for the painted ones.
+# Ardia's id: our name, then the plate, the dune behind, the dune in front and the sun, each from top to bottom.
+# The first two are the document itself, in its light and its dark look.
 LOOKS = {
-    "default": ("Default", ("#ffe97a", "#fba63a"), ("#a8662c", "#f08d3f"), ("#bca546", "#fb5c43")),
-    "midnight": ("Night", ("#262019", "#0f0c09"), ("#4a2f1b", "#a5633a"), ("#d6c03a", "#3f6612")),
-    "daylight": ("Noon", ("#fffaf0", "#fbe2ae"), ("#c98a45", "#f3c98c"), ("#f7cf55", "#f0903c")),
-    "plum": ("Dusk", ("#6f2a4c", "#ee8747"), ("#3c1526", "#a23f34"), ("#ffd884", "#ff6a42")),
-    "ocean": ("Dawn", ("#ffdccb", "#f6a184"), ("#8a4440", "#e88962"), ("#fff3c0", "#ffc061")),
-    "mono": ("Mono", ("#f5f2ed", "#cfcac2"), ("#4a4743", "#9b968e"), ("#b0aba3", "#6c6862")),
-    "noir": ("Ember", ("#30130c", "#120605"), ("#64200f", "#df5628"), ("#ffb84a", "#e2331f")),
+    "default": ("Default", ("#ffeb94", "#ffb340"), ("#e8923a", "#c4642a"), ("#a04a1e", "#6a2a10"), ("#ff9a3c", "#f0502c")),
+    "midnight": ("Night", ("#2a1c10", "#130c07"), ("#dc9550", "#a8622e"), ("#8a2c04", "#4a1402"), ("#ffe27a", "#ff9838")),
+    "daylight": ("Noon", ("#fffaf0", "#fbe2ae"), ("#f3c98c", "#dfa565"), ("#c98a45", "#96592a"), ("#f7cf55", "#f0903c")),
+    "plum": ("Dusk", ("#6f2a4c", "#ee8747"), ("#c2503f", "#8a2f38"), ("#7a2c4a", "#4c1a34"), ("#ffd884", "#ff6a42")),
+    "ocean": ("Dawn", ("#ffdccb", "#f6a184"), ("#e88962", "#c8654f"), ("#8a4440", "#5c2a2e"), ("#fff3c0", "#ffc061")),
+    "mono": ("Mono", ("#f5f2ed", "#cfcac2"), ("#b5b0a8", "#98938b"), ("#6c6862", "#4a4743"), ("#b0aba3", "#6c6862")),
+    "noir": ("Ember", ("#30130c", "#120605"), ("#b8401f", "#7a2412"), ("#64200f", "#34100a"), ("#ffb84a", "#e2331f")),
 }
+# What a tinted or clear Mac icon gets instead: how light each part is, and how much shows through it.
+PARTS = {"front": ("#6a6a6a", 0.2), "back": ("#a8a8a8", 0.3), "sun": ("#ffffff", 0.15)}
+GRID = 24
 SIDE = 1024
 
 
@@ -41,31 +44,21 @@ def between(top, bottom, at):
 # ---- the shapes, as the document places them
 
 
-def placed(name):
-    """A layer's alpha on the icon's own square, from the document's position."""
-    document = json.loads((source / "icon.json").read_text())
-    layer = next(l for g in document["groups"] for l in g["layers"] if l["image-name"] == name)
-    x, y = layer["position"]["translation-in-points"]
-    alpha = Image.open(source / "Assets" / name).convert("RGBA").getchannel("A")
-    return alpha.point(lambda a: 255 if a > 127 else 0), SIDE / 2 + x - alpha.width / 2, SIDE / 2 + y - alpha.height / 2
-
-
-def parts(mask):
-    """Its separate pieces, the largest first, without specks."""
-    left, found = np.array(mask) > 0, []
-    while left.any():
-        y, x = np.argwhere(left)[0]
-        filled = Image.fromarray((left * 255).astype("uint8")).copy()
-        ImageDraw.floodfill(filled, (int(x), int(y)), 128)
-        piece = np.array(filled) == 128
-        left &= ~piece
-        if piece.sum() > 150:
-            found.append(piece)
-    return sorted(found, key=lambda piece: -piece.sum())
+def scene():
+    """The cells of each part on a grid of GRID to the plate. The dunes go on past its edge, for the mark, which has none."""
+    front = dict(enumerate([19, 18, 17, 17, 17, 17, 17, 17, 18, 18, 18, 19, 19, 20, 20, 20, 21, 21, 21, 21, 21, 21, 21, 20, 20, 20, 19, 19, 20, 21, 22], -3))
+    foot = {-3: 21, -2: 23, -1: 24, 0: 25, 1: 25, 22: 25, 23: 25, 24: 24, 25: 23, 26: 22, 27: 22}
+    back = dict(enumerate([18, 18, 18, 17, 17, 17, 16, 16, 15, 14, 14, 13, 13, 12, 12, 12, 12, 13, 13, 13, 14, 15, 17], 4))
+    ground = {(c, r) for c, top in front.items() for r in range(top, foot.get(c, 26))}
+    return {
+        "sun": {(c, r) for c in range(GRID) for r in range(GRID) if (c - 8.5) ** 2 + (r - 9.5) ** 2 <= 27},
+        "back": {(c, r) for c, top in back.items() for r in range(top, front[c])},
+        "front": ground,
+    }
 
 
 def outline(piece):
-    """The corners round one piece, going from edge to edge of its pixels."""
+    """The corners round a part, going from edge to edge of its cells."""
     padded = np.pad(piece, 1)
     steps = {}
     for y, x in np.argwhere(padded):
@@ -91,31 +84,7 @@ def outline(piece):
             if at == start:
                 break
         loops.append([(x - 1, y - 1) for x, y in loop])
-    return max(loops, key=len)
-
-
-def straight(corners, least):
-    """Without the jogs a drawn staircase has: edges shorter than `least` go."""
-    corners = [list(c) for c in corners]
-    while len(corners) > 4:
-        n = len(corners)
-        lengths = [abs(corners[i][0] - corners[(i + 1) % n][0]) + abs(corners[i][1] - corners[(i + 1) % n][1]) for i in range(n)]
-        i = min(range(n), key=lengths.__getitem__)
-        if lengths[i] >= least:
-            break
-        a, b, after = corners[i], corners[(i + 1) % n], corners[(i + 2) % n]
-        # The edge after it moves onto the line of the one before.
-        axis = 0 if a[0] != b[0] else 1
-        after[axis] = a[axis]
-        for gone in sorted((i, (i + 1) % n), reverse=True):
-            del corners[gone]
-        kept = []
-        for at, c in enumerate(corners):
-            before, behind = corners[at - 1], corners[(at + 1) % len(corners)]
-            if c != before and not (before[0] == c[0] == behind[0] or before[1] == c[1] == behind[1]):
-                kept.append(c)
-        corners = kept
-    return [tuple(c) for c in corners]
+    return loops
 
 
 def path(loops):
@@ -129,15 +98,62 @@ def path(loops):
 
 
 def shapes():
-    """The sun, the dune behind and the dunes in front, as closed loops on the icon's square."""
+    """Each part as closed loops on the icon's square."""
     found = {}
-    for key, name in (("sun", "Image 2.png"), ("dunes", "Image.png")):
-        mask, x, y = placed(name)
-        loops = [straight(outline(piece), 6) for piece in parts(mask)]
-        found[key] = [[(px + x, py + y) for px, py in loop] for loop in loops if len(loop) >= 4]
-    top = min(found["dunes"], key=lambda loop: min(y for _, y in loop))
-    behind = [top] + [loop for loop in found["dunes"] if len(loop) < 6]
-    return {"sun": found["sun"][:1], "back": behind, "front": [loop for loop in found["dunes"] if loop not in behind]}
+    for part, cells in scene().items():
+        grid = np.zeros((GRID + 8, GRID + 8), bool)
+        for c, r in cells:
+            grid[r + 4, c + 4] = True
+        found[part] = [[((x - 4) * SIDE / GRID, (y - 4) * SIDE / GRID) for x, y in loop] for loop in outline(grid)]
+    return found
+
+
+def softened(loops, by=5):
+    """The same loops with their corners a little round, which the glass's edge light likes."""
+    said = []
+    for loop in loops:
+        corners = loop[:-1] if loop[0] == loop[-1] else loop
+        for at, (x, y) in enumerate(corners):
+            ends = []
+            for nx, ny in (corners[at - 1], corners[(at + 1) % len(corners)]):
+                far = abs(nx - x) + abs(ny - y)
+                ends.append(f"{x + (nx - x) * by / far:.1f} {y + (ny - y) * by / far:.1f}")
+            said.append(f"{'L' if at else 'M'}{ends[0]}Q{x:.1f} {y:.1f} {ends[1]}")
+        said.append("Z")
+    return "".join(said)
+
+
+def ramp(colours):
+    said = [",".join(f"{c / 255:.5f}" for c in rgb(colour)) for colour in colours]
+    return {"linear-gradient": [f"srgb:{text},1.00000" for text in said],
+            "orientation": {"start": {"x": 0.5, "y": 0}, "stop": {"x": 0.5, "y": 1}}}
+
+
+def solid(grey):
+    return {"solid": ramp((grey, grey))["linear-gradient"][0]}
+
+
+def document(light, dark):
+    """The Icon Composer document, in one look by day and another by night."""
+    def fills(at, grey):
+        return [{"value": ramp(LOOKS[light][at])}, {"appearance": "dark", "value": ramp(LOOKS[dark][at])},
+                {"appearance": "tinted", "value": solid(grey)}]
+
+    where = {"back": 2, "front": 3, "sun": 4}
+    groups = [{"layers": [{"fill-specializations": fills(where[part], grey), "glass": True, "image-name": f"{part}.svg", "name": part}],
+               "shadow": {"kind": "layer-color", "opacity": 0.5}, "specular": True,
+               "translucency": {"enabled": True, "value": clear}} for part, (grey, clear) in PARTS.items()]
+    return {"fill-specializations": fills(1, "#1c1c1c"), "groups": groups,
+            "supported-platforms": {"circles": ["watchOS"], "squares": "shared"}}
+
+
+def write_document(shape):
+    shutil.rmtree(source, ignore_errors=True)
+    (source / "Assets").mkdir(parents=True)
+    for part, loops in shape.items():
+        (source / "Assets" / f"{part}.svg").write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SIDE} {SIDE}" width="{SIDE}" height="{SIDE}"><path d="{softened(loops)}"/></svg>\n')
+    (source / "icon.json").write_text(json.dumps(document("default", "midnight"), indent=2) + "\n")
 
 
 def drawn(loops, side, box=(0, 0, SIDE)):
@@ -177,29 +193,14 @@ def ictool(document, rendition, side):
 
 def glass(look, side):
     """Icon Composer's own drawing, in this look's colours."""
-    document = json.loads((source / "icon.json").read_text())
-    if look == "default":
-        return ictool(document, "Default", side)
     if look == "midnight":
-        return ictool(document, "Dark", side)
-
-    def ramp(colours, alphas=(1, 1)):
-        said = [",".join(f"{c / 255:.5f}" for c in rgb(colour)) for colour in colours]
-        return {"linear-gradient": [f"srgb:{text},{alpha:.5f}" for text, alpha in zip(said, alphas)]}
-
-    _, plate, dunes, sun = LOOKS[look]
-    document = copy.deepcopy(document)
-    document["fill"] = ramp(plate)
-    for layer in document["groups"][0]["layers"]:
-        for key in ("fill", "fill-specializations", "blend-mode-specializations"):
-            layer.pop(key, None)
-        layer["fill"] = ramp(sun) if layer["image-name"] == "Image 2.png" else ramp(dunes, (0.72, 1))
-    return ictool(document, "Default", side)
+        return ictool(document("default", "midnight"), "Dark", side)
+    return ictool(document(look, look), "Default", side)
 
 
 def painted(look, shape, tile, side):
     """Flat colour in bands, as a small picture of whole pixels would have it."""
-    _, plate, dunes, sun = LOOKS[look]
+    _, plate, back, front, sun = LOOKS[look]
     image = Image.new("RGBA", (side, side))
     draw = ImageDraw.Draw(image)
     for band in range(6):
@@ -214,11 +215,8 @@ def painted(look, shape, tile, side):
         image.paste(colour, (0, 0), drawn(loops, side))
 
     lay(shape["sun"], sun, 5)
-    front = sorted(shape["front"], key=lambda loop: min(y for _, y in loop))
-    lay(shape["back"], (dunes[0], dunes[0]), 1)
-    for at, loop in enumerate(front):
-        colour = "#%02x%02x%02x" % between(*dunes, (at + 1) / len(front))
-        lay([loop], (colour, colour), 1)
+    lay(shape["back"], back, 4)
+    lay(shape["front"], front, 3)
     image.putalpha(tile)
     return image
 
@@ -259,6 +257,11 @@ def icns(face, to):
         subprocess.run(["iconutil", "-c", "icns", folder, "-o", here / to], check=True)
 
 
+def reach(loops):
+    ys = [round(y) for loop in loops for _, y in loop]
+    return min(ys), max(ys)
+
+
 def sun_mask(shape):
     """The visible sun in the 512-pixel app icon, with the nearer dunes cut out."""
     sun = drawn(shape["sun"], SIDE)
@@ -271,6 +274,7 @@ def sun_mask(shape):
 
 def main():
     shape = shapes()
+    write_document(shape)
     save(sun_mask(shape), "sun-mask.png")
     faces = {look: glass(look, SIDE) for look in LOOKS}
     tile = faces["default"].getchannel("A")
@@ -296,20 +300,28 @@ def main():
     box = (min(xs), (min(ys) + max(ys) - across) / 2, across)
     said = "".join(f'pub const {key.upper()}: &str = "{path(shape[key])}";\n' for key in ("sun", "back", "front"))
     (root / "savannah/src/icon/shape.rs").write_text(
-        "// Written by savannah/icons/make.py from savannah.icon.\n\n" + said
-        + f'/// The corner and the side of the square the whole mark stands in.\npub const MARK: [i32; 3] = [{round(box[0])}, {round(box[1])}, {round(box[2])}];\n')
-    mask = ImageChops.lighter(drawn(shape["sun"], 64, box), drawn(shape["back"] + shape["front"], 64, box))
+        "// Written by savannah/icons/make.py.\n\n" + said
+        + f'/// The corner and the side of the square the whole mark stands in.\npub const MARK: [i32; 3] = [{round(box[0])}, {round(box[1])}, {round(box[2])}];\n'
+        + "/// Where each part starts and ends, from the top.\n"
+        + "".join(f"pub const {key.upper()}_REACH: [i32; 2] = [{reach(shape[key])[0]}, {reach(shape[key])[1]}];\n" for key in ("sun", "back", "front"))
+        + "/// The plate, the dune behind, the dune in front and the sun, from top to bottom, by day and by night.\n"
+        + "".join(f"pub const {name}: [[u32; 2]; 4] = [{', '.join('[' + ', '.join('0x' + c[1:] for c in pair) + ']' for pair in LOOKS[look][1:])}];\n"
+                  for name, look in (("DAY", "default"), ("NIGHT", "midnight"))))
+    # In one colour the dunes would run together, so there is a gap between them.
+    gap = drawn([[(x, y - 1.4 * SIDE / GRID) for x, y in loop] for loop in shape["front"]], 64, box)
+    mask = ImageChops.lighter(drawn(shape["sun"] + shape["front"], 64, box), ImageChops.subtract(drawn(shape["back"], 64, box), gap))
     mark = Image.new("RGBA", (64, 64))
     mark.putalpha(mask)
     save(mark, "new-tab.png")
-    _, _, dunes, sun = LOOKS["default"]
+    _, _, back, front, sun = LOOKS["default"]
     ramps = "".join(
         f'<linearGradient id="{key}" x1="0" y1="{top}" x2="0" y2="{foot}" gradientUnits="userSpaceOnUse">'
         f'<stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>'
-        for key, (a, b), top, foot in (("s", sun, 254, 711), ("d", dunes, 574, max(ys))))
+        for key, (a, b), part in (("s", sun, "sun"), ("b", back, "back"), ("f", front, "front"))
+        for top, foot in [reach(shape[part])])
     (here / "mark.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{round(box[0])} {round(box[1])} {round(across)} {round(across)}" width="1024" height="1024">'
-        f'<defs>{ramps}</defs><path d="{path(shape["sun"])}" fill="url(#s)"/><path d="{path(shape["back"] + shape["front"])}" fill="url(#d)"/></svg>\n')
+        f'<defs>{ramps}</defs><path d="{path(shape["sun"])}" fill="url(#s)"/><path d="{path(shape["back"])}" fill="url(#b)"/><path d="{path(shape["front"])}" fill="url(#f)"/></svg>\n')
 
     if "--sheet" in sys.argv:
         sheet()

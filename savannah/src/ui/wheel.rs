@@ -379,6 +379,7 @@ pub(super) fn editor(
                 .child(colors)
                 .child(beside),
         )
+        .children(icon_color::section(e))
         .into_any_element()
 }
 

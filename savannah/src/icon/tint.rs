@@ -1,5 +1,6 @@
+use ardia_theme::savannah::icon::SpaceTint;
 use ardia_theme::winter_icon::WinterIconThemeKey;
-use ardia_theme::{Hsl, RgbaColor};
+use ardia_theme::RgbaColor;
 use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 use image::{ColorType, ImageEncoder};
 
@@ -33,38 +34,19 @@ pub(crate) fn png(key: WinterIconThemeKey, flat: bool, size: u32) -> Option<Vec<
     if sun.dimensions() != image.dimensions() {
         return None;
     }
-    let accent = key.accent().to_hsl();
-    // Shift the warm palette around the Space hue. Keep each pixel's lightness
-    // and alpha so the glass highlights, painted bands and shadow survive.
-    let warm_hue = 0.10;
+    let tint = SpaceTint::new(key.accent());
     for (pixel, sun) in image.pixels_mut().zip(sun.pixels()) {
         let [r, g, b, alpha] = pixel.0;
-        if alpha == 0 || r == g && g == b && (r == 0 || r == 255) {
+        // The sun keeps its own colours in every Space, and a black shadow has none.
+        if alpha == 0 || sun[0] == 255 || [r, g, b] == [0; 3] {
             continue;
         }
-        let Hsl { h, s, l } = RgbaColor::rgb8(r, g, b).to_hsl();
-        let hue_offset = ((h - warm_hue + 0.5).rem_euclid(1.0) - 0.5).clamp(-0.10, 0.10);
-        let space_hue = accent.h + hue_offset * s;
-        let space_saturation = s.max(0.35 * (1.0 - l)) * (accent.s * 1.5).min(1.0);
-        // Keep the sun independent of the Space. The dark source grades from
-        // yellow into green, so rotate that lower end back toward orange.
-        let sun_hue = if key.dark {
-            (0.15 - (h - 0.14) * 0.6).clamp(0.05, 0.15)
-        } else {
-            (0.06 + (h - 0.05) * 1.5).clamp(0.05, 0.15)
-        };
-        let coverage = f32::from(sun[0]) / 255.0;
-        let hue_delta = (sun_hue - space_hue + 0.5).rem_euclid(1.0) - 0.5;
-        let tint = Hsl {
-            h: if sun[0] == 255 {
-                sun_hue
-            } else {
-                (space_hue + hue_delta * coverage).rem_euclid(1.0)
-            },
-            s: space_saturation + (s - space_saturation) * coverage,
-            l,
-        };
-        pixel.0[..3].copy_from_slice(&RgbaColor::from_hsl(tint, 1.0).to_u8()[..3]);
+        let drawn = RgbaColor::rgb8(r, g, b);
+        let land = tint.over(drawn).to_u8();
+        for (channel, (land, drawn)) in pixel.0[..3].iter_mut().zip(land.into_iter().zip([r, g, b])) {
+            let kept = f32::from(sun[0]) / 255.0;
+            *channel = (f32::from(land) + (f32::from(drawn) - f32::from(land)) * kept).round() as u8;
+        }
     }
     let resized = crate::app_icon_theme::shrink_premultiplied(&image, size);
     let mut out = Vec::new();
@@ -91,18 +73,17 @@ mod tests {
                 let blue_art = tinted(blue, flat);
                 let green_art = tinted(green, flat);
                 assert_ne!(blue_art.get_pixel(256, 120), green_art.get_pixel(256, 120));
-                let sun_hue = |y| {
-                    let [r, g, b, _] = blue_art.get_pixel(256, y).0;
-                    assert_eq!(blue_art.get_pixel(256, y), green_art.get_pixel(256, y));
-                    RgbaColor::rgb8(r, g, b).to_hsl().h
-                };
-                assert!((0.12..0.17).contains(&sun_hue(160)), "yellow upper sun");
-                assert!((0.04..0.12).contains(&sun_hue(280)), "orange lower sun");
-                let lightness =
-                    |[r, g, b, _]: [u8; 4]| u16::from(r.max(g).max(b)) + u16::from(r.min(g).min(b));
+                for y in [160, 280] {
+                    for art in [&blue_art, &green_art] {
+                        assert_eq!(original.get_pixel(256, y), art.get_pixel(256, y), "the sun keeps its colours");
+                    }
+                }
+                let lightness = |[r, g, b, _]: [u8; 4]| RgbaColor::rgb8(r, g, b).to_oklab().l;
                 for (before, after) in original.pixels().zip(blue_art.pixels()) {
                     assert_eq!(before[3], after[3]);
-                    assert!(lightness(before.0).abs_diff(lightness(after.0)) <= 2);
+                    if before[3] == 255 {
+                        assert!((lightness(before.0) - lightness(after.0)).abs() < 0.03);
+                    }
                 }
             }
         }

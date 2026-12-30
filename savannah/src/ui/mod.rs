@@ -7,6 +7,7 @@ pub mod address;
 pub mod bar;
 pub mod caption;
 pub mod glow;
+pub mod hue;
 pub mod lights;
 pub mod marks;
 pub mod nav;

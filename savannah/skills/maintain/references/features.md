@@ -21,6 +21,7 @@ noted. If this list and the folders disagree, the folders are right: fix the lis
 | Pop-ups | `popup.rs` | `70-pop-ups` | `popUps`, `tintedGlass` |
 | New tab bar | `bar.rs` | `75-new-tab-bar` | `newTabBar` |
 | App icon, its choices and tint | `../icon.rs`, `../desktop_icon.rs`, art in `savannah/icons/` | `97-icons` | Ardia's: App Icon and its tint |
+| Icon colour of a profile | `icon_color.rs`, `hue.rs`, `../icon.rs` | `99-icon-color` | `iconColors`, in the theme editor |
 | AI terminal | `../terminal.rs`, `../terminal_drawn.rs`, `terminal.rs`, `terminal.swift`, `terminal/` | `80-terminal` | `terminal`, `terminalWidth`, `terminalAgents`, `terminalNeverAsks` |
 | Linux and Windows: large window buttons in the corner | `caption.rs` | `97-caption-buttons` | none on Windows, Ardia's on Linux: window buttons |
 | Linux and Windows: those buttons out of sight until the top edge | `reveal.rs` | `98-caption-reveal` | the same; needs `97-caption-buttons` |
@@ -53,10 +54,13 @@ same for Linux. Keep those. Type Clipboard's keys for each system are in the plu
   It also holds the Spoof Mode action. The patch adds `Savannah.swift` among Ardia's popovers.
 - **Share row**: also `share_starts` in `savannah/src/app.rs`, the page's side in `ext/page/sharing.js`,
   and two switches in `src/spoof-mode.tsx`.
-- **App icon**: all art comes from `icons/savannah.icon` through `icons/make.py`; run it after changing either.
+- **App icon**: all art, `icons/savannah.icon` included, comes from `icons/make.py`: shapes in `scene()`, colours in `LOOKS`. Run it after
+  changing either.
   `icon_into` in `savannah.sh` puts it in the Mac app and must name it `AppIcon`: under Ardia's `AppIcon-Dev` the
   picker and the tint do nothing. Linux: `linux/commands.sh`, `linux/install.sh`; a pick there goes into the
   person's own desktop entries. Windows: `release/windows.ps1`, `release/setup.iss`. The tint is for the Mac only.
+- **Icon colour**: `wheel.rs` shows its section too, and `icon_follows` in `savannah/src/app.rs` keeps the Dock in step.
+  Without its patch, `app_icon_theme_seed` needs the line that asks Ardia's own tint setting back.
 - **Pop-in**: covers the new tab bar, the site panel and downloads. The last two use the Mac's own popover
   animation, which the patch turns on.
 - **Pop-ups**: two rows, one for shape and place, one for the tint. It reaches into many of Ardia's views,
