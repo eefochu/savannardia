@@ -530,19 +530,34 @@ part_command() {
   mkdir -p "$ARDIA_DATA_DIR/ProgramsV3/cli/current/bin"
   instead ardia <<<'exit 0'
   cp "$work/bin/ardia" "$ARDIA_DATA_DIR/ProgramsV3/cli/current/bin/ardia"
-  for client in claude codex; do instead "$client" <<<"echo \"$client \$*\" >>\"$work/told\""; done
+  for client in claude codex opencode; do instead "$client" <<<"echo \"$client \$*\" >>\"$work/told\""; done
   if "$here/savannah/cli/savannardia" mcp install --client >"$work/said" 2>&1; then no "--client without a name is refused"; fi
   said usage && [[ ! -e "$work/told" ]] || no "--client without a name is refused"
   ok "--client without a name is refused"
   "$here/savannah/cli/savannardia" mcp install --client codex >"$work/said" 2>&1 || no "one client is told"
   is "one client is told, and no other" "$(grep -c claude "$work/told")" 0
+  "$here/savannah/cli/savannardia" mcp install --client opencode >"$work/said" 2>&1 || no "OpenCode is told"
+  is "OpenCode is told in its own words" "$(sed -n 's|-- /.*/bin/|-- |; /^opencode/p' "$work/told")" "opencode mcp add --global savannardia -- savannardia mcp"
+  mkdir -p "$work/config/opencode" && echo '{"mcp":{"servers":{"savannardia":{}}}}' >"$work/config/opencode/opencode.jsonc"
+  is "and is found in its settings" "$(XDG_CONFIG_HOME="$work/config" "$here/savannah/cli/savannardia" mcp status --client opencode)" "opencode: has savannardia"
+  is "which one has it is said when it is to go" "$(XDG_CONFIG_HOME="$work/config" "$here/savannah/cli/savannardia" mcp uninstall --client opencode)" "opencode: take savannardia out of $work/config/opencode/opencode.jsonc yourself, it has no command for that"
+  mv "$work/config/opencode/opencode.jsonc" "$work/config/opencode/opencode.json"
+  is "also when it is the other one" "$(XDG_CONFIG_HOME="$work/config" "$here/savannah/cli/savannardia" mcp uninstall --client opencode)" "opencode: take savannardia out of $work/config/opencode/opencode.json yourself, it has no command for that"
+  is "and nothing is to go where it never was" "$(XDG_CONFIG_HOME="$work/none" "$here/savannah/cli/savannardia" mcp uninstall --client opencode)" "opencode: savannardia wasn't there"
+
+  # With both there, the app's own is the one that runs.
+  mkdir -p "$work/app/command/bin"
+  cp "$here/savannah/cli/savannardia" "$work/app/savannardia"
+  printf '#!/bin/sh\necho own\n' >"$work/app/command/bin/ardia" && chmod +x "$work/app/command/bin/ardia"
+  ln -sf "$work/app/savannardia" "$work/linked"
+  is "the app's own command goes before Ardia's" "$("$work/linked" tabs)" own
 
   # One build of it that is kept already, so nothing is fetched.
   local key
   mkdir -p "$work/ardia/apps/browser"
   printf '"name": "cli",\n"version": "1.2.3",\n' >"$work/ardia/apps/browser/official-plugins.json"
-  key="1.2.3-$(shasum -a 256 <"$here/savannah/cli/still-shots.patch" | cut -c1-12)"
-  mkdir -p "$work/kept/$key/bin" && cp "$work/bin/ardia" "$work/kept/$key/bin/ardia-core"
+  key="1.2.3-$(cat "$here"/savannah/cli/*.patch "$here/savannah/cli/build.sh" | shasum -a 256 | cut -c1-12)"
+  mkdir -p "$work/kept/$key/bin" && cp "$work/bin/ardia" "$work/kept/$key/bin/savannardia-core"
   instead cp <<'CP'
 if [[ "$1" == -cR ]]; then mkdir -p "$3"; exit 1; fi
 exec "$real" "$@"

@@ -1,7 +1,7 @@
 #!/bin/sh
 # savannardia: Ardia's own command, for [savannardia] and not for Ardia.
 #   savannardia tabs, savannardia browse ..., savannardia --help   as `ardia` has them
-#   savannardia mcp install|uninstall|status [--client claude|codex]
+#   savannardia mcp install|uninstall|status [--client claude|codex|opencode]
 set -eu
 
 if [ "$(uname)" = Linux ]; then
@@ -12,31 +12,42 @@ else
 fi
 data="${ARDIA_DATA_DIR:-$support/$ours}"
 
-# The same command with our patch (still-shots.patch), where this app has it: for pages, and until Ardia's is installed.
+# The same command with our patches, where this app has it. Ardia's is only for an app built without it.
 own="$(dirname "$(readlink "$0" || printf '%s' "$0")")/command/bin/ardia"
 
 cli=
+[ ! -x "$own" ] || cli="$own"
 for home in "$data" "$support/$ours" "$support/$ardias"; do
+  [ -z "$cli" ] || break
   if [ -x "$home/ProgramsV3/cli/current/bin/ardia" ]; then cli="$home/ProgramsV3/cli/current/bin/ardia"; break; fi
 done
-[ -n "$cli" ] || [ ! -x "$own" ] || cli="$own"
 if [ -z "$cli" ]; then
   echo "savannardia: the command isn't there yet. In [savannardia], open Settings > Plugins and install Command Line." >&2
   exit 1
 fi
 
-case "${1:-}" in
-  mcp | browse | repl) [ ! -x "$own" ] || cli="$own" ;;
-esac
-
 # Ardia's installer would name the server "ardia" and start it for Ardia, so each client adds this one itself.
 mcp_client() {
   command -v "$2" >/dev/null 2>&1 || { [ "$only" != "$2" ] || { echo "savannardia: $2 isn't installed" >&2; exit 1; }; return 0; }
   scope=
-  [ "$2" = codex ] || scope="--scope user"
+  case "$2" in claude) scope="--scope user" ;; opencode) scope=--global ;; esac
+  # OpenCode has no command that removes one, its list leaves some out, and adding one again replaces it.
+  opencode="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+  in=
+  for file in "$opencode/opencode.jsonc" "$opencode/opencode.json"; do
+    ! grep -qs '"savannardia"' "$file" || in="${in:+$in and }$file"
+  done
+  case "$2 $1" in
+    'opencode uninstall')
+      if [ -n "$in" ]; then echo "$2: take savannardia out of $in yourself, it has no command for that"; else echo "$2: savannardia wasn't there"; fi
+      return 0 ;;
+    'opencode status')
+      if [ -n "$in" ]; then echo "$2: has savannardia"; else echo "$2: doesn't have savannardia"; fi
+      return 0 ;;
+  esac
   case "$1" in
     install)
-      "$2" mcp remove $scope savannardia >/dev/null 2>&1 || true
+      [ "$2" = opencode ] || "$2" mcp remove $scope savannardia >/dev/null 2>&1 || true
       "$2" mcp add $scope savannardia -- "$self" mcp >/dev/null && echo "$2: added savannardia" ;;
     uninstall)
       if "$2" mcp remove $scope savannardia >/dev/null 2>&1; then echo "$2: removed savannardia"; else echo "$2: savannardia wasn't there"; fi ;;
@@ -56,10 +67,10 @@ if [ "${1:-}" = mcp ]; then
         *) only=other ;;
       esac
       case "$only" in
-        '' | claude | codex) ;;
-        *) echo "usage: savannardia mcp $2 [--client claude|codex]" >&2; exit 2 ;;
+        '' | claude | codex | opencode) ;;
+        *) echo "usage: savannardia mcp $2 [--client claude|codex|opencode]" >&2; exit 2 ;;
       esac
-      for client in ${only:-claude codex}; do mcp_client "$2" "$client"; done
+      for client in ${only:-claude codex opencode}; do mcp_client "$2" "$client"; done
       exit ;;
   esac
 fi

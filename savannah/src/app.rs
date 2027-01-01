@@ -16,6 +16,8 @@ use crate::folder_watch::FolderWatcher;
 use crate::plugins::v3::{discovery, grants::GrantBook};
 use crate::screen_share::Pending;
 
+#[path = "command.rs"]
+pub(crate) mod command;
 #[path = "desktop_icon.rs"]
 pub(crate) mod desktop_icon;
 #[path = "icon/tint.rs"]

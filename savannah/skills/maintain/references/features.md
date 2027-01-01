@@ -30,6 +30,8 @@ noted. If this list and the folders disagree, the folders are right: fix the lis
 | The page's round corners, and no card showing at them | `round_page.rs` | `98-round-page` | Ardia's: Page frame |
 | Linux and Windows: the shadow of the tab you are on | `tab_shadow.rs` | `98-tab-shadow` | Ardia's: the selected tab's glow |
 | Linux and Windows: no outlines around tiles and fields, out of the box | none | `96-no-outlines` | Ardia's: Outlines around tiles and fields |
+| The savannardia command | `../command.rs`, `savannah/cli/` | `98-own-command` | Ardia's: the Command Line plugin |
+| Our name in Ardia's texts | `name.rs` | `98-own-name` | none |
 | Spoof Mode | none | uses `45` and `50` | `spoof` |
 | Type Clipboard | none | none | `typing.speed` |
 | Reload Every | none | none | none, lives with the tab |

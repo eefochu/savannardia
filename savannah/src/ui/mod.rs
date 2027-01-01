@@ -11,6 +11,7 @@ pub mod glow;
 pub mod hue;
 pub mod lights;
 pub mod marks;
+pub mod name;
 pub mod nav;
 pub mod panel;
 pub mod pop;
