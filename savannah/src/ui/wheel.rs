@@ -379,6 +379,8 @@ pub(super) fn editor(
                 .child(colors)
                 .child(beside),
         )
+        .children(glass_tint::section(e))
+        .children(icon_color::section(e))
         .into_any_element()
 }
 

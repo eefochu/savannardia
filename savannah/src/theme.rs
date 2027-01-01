@@ -31,6 +31,10 @@ pub struct Settings {
     /// for a profile with no choice of its own in `wheel_profiles`.
     pub color_wheel: bool,
     pub wheel_profiles: BTreeMap<String, bool>,
+    /// The app icon's own colour in a profile, in place of its theme's.
+    pub icon_colors: BTreeMap<String, icon::IconColor>,
+    /// The tint of the sidebar's glass in a profile, in place of its theme's.
+    pub glass_tints: BTreeMap<String, GlassTint>,
     /// Accents worked out as Savannah does.
     pub accent_colors: bool,
     /// The accent in the glass of every pop-up.
@@ -118,6 +122,43 @@ pub enum StartPages {
     None,
 }
 
+/// How a profile's sidebar has its glass tinted.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GlassTint {
+    /// Whether it is `hue`, or else the theme's colour.
+    pub own: bool,
+    pub hue: f32,
+    /// From grey to full, and from black to white, in hundredths: with the hue, every colour there is.
+    pub vivid: f32,
+    pub shade: f32,
+    /// In hundredths. None at 0.
+    pub strength: f32,
+}
+
+impl GlassTint {
+    fn from_json(tint: &Value) -> Option<Self> {
+        let number = |key: &str| tint.get(key)?.as_f64().map(|value| value as f32);
+        Some(Self {
+            own: tint.get("own")?.as_bool()?,
+            hue: number("hue")?.clamp(0.0, 360.0),
+            shade: number("shade")?.clamp(0.0, 100.0),
+            vivid: number("vivid")?.clamp(0.0, 100.0),
+            strength: number("strength")?.clamp(0.0, 100.0),
+        })
+    }
+
+    pub fn colour(self) -> crate::RgbaColor {
+        let hsl = crate::color::Hsl { h: self.hue / 360.0, s: self.vivid / 100.0, l: self.shade / 100.0 };
+        crate::RgbaColor::from_hsl(hsl, 1.0)
+    }
+
+    /// With `colour` picked, at this strength.
+    pub fn of(colour: crate::RgbaColor, strength: f32) -> Self {
+        let hsl = colour.to_hsl();
+        Self { own: false, hue: hsl.h * 360.0, vivid: hsl.s * 100.0, shade: hsl.l * 100.0, strength }
+    }
+}
+
 impl StartPages {
     fn from_json(doc: &Value) -> Self {
         match doc.get("startPages").and_then(Value::as_str) {
@@ -170,6 +211,20 @@ impl Settings {
                 .flatten()
                 .filter_map(|(profile, on)| Some((profile.clone(), on.as_bool()?)))
                 .collect(),
+            icon_colors: doc
+                .get("iconColors")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+                .filter_map(|(profile, color)| Some((profile.clone(), icon::IconColor::from_json(color)?)))
+                .collect(),
+            glass_tints: doc
+                .get("glassTints")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+                .filter_map(|(profile, tint)| Some((profile.clone(), GlassTint::from_json(tint)?)))
+                .collect(),
             accent_colors: flag("accentColors"),
             tinted_glass: flag("tintedGlass"),
             pop_ups: flag("popUps"),
@@ -215,6 +270,16 @@ impl Settings {
             .get(profile)
             .copied()
             .unwrap_or(self.color_wheel)
+    }
+
+    /// The icon colour picked for `profile`, whether or not it is switched on.
+    pub fn icon_color(&self, profile: &str) -> Option<icon::IconColor> {
+        self.icon_colors.get(profile).copied()
+    }
+
+    /// The tint `profile` has picked for its glass, if it has.
+    pub fn glass_tint(&self, profile: &str) -> Option<GlassTint> {
+        self.glass_tints.get(profile).copied()
     }
 
     /// The rule that has Spoof Mode on for `host`, if any. A parent site's comes
@@ -365,6 +430,15 @@ fn child<'a>(doc: &'a mut Map<String, Value>, key: &str) -> &'a mut Value {
 /// Picks the colour wheel, or Ardia's own editor, for one profile's theme.
 pub fn set_wheel(profile: &str, on: bool) -> bool {
     update(|doc| child(doc, "wheelProfiles")[profile] = json!(on))
+}
+
+/// Tints the glass of one profile's sidebar.
+pub fn set_glass_tint(profile: &str, tint: GlassTint) -> bool {
+    let GlassTint { own, hue, vivid, shade, strength } = tint;
+    update(|doc| {
+        child(doc, "glassTints")[profile] =
+            json!({ "own": own, "hue": hue, "vivid": vivid, "shade": shade, "strength": strength });
+    })
 }
 
 /// Turns our new tab bar on or off by what is picked in Ardia's own settings:
@@ -715,6 +789,25 @@ mod tests {
         assert_eq!(read(json!({ "newTabBar": true })), (true, false));
         assert_eq!(read(json!({ "newTabBar": false })), (false, true));
         assert_eq!(Settings::default().bar_lift, 13.0);
+    }
+
+    #[test]
+    fn a_profile_with_no_whole_glass_tint_has_none() {
+        let settings = Settings::from_json(&json!({ "glassTints": {
+            "work": { "own": true, "hue": 400, "vivid": 90, "shade": 50, "strength": 30 },
+            "odd": { "own": true },
+        } }));
+        assert_eq!(settings.glass_tint("work"), Some(GlassTint { own: true, hue: 360.0, vivid: 90.0, shade: 50.0, strength: 30.0 }));
+        assert_eq!(settings.glass_tint("odd"), None);
+        assert_eq!(settings.glass_tint("home"), None);
+    }
+
+    #[test]
+    fn the_glass_can_have_any_colour() {
+        for hex in [0x000000, 0xFFFFFF, 0x808080, 0xFF0000, 0x00FF00, 0x0000FF, 0x3A1F5C, 0xF2E8C9] {
+            let colour = crate::RgbaColor::hex(hex);
+            assert_eq!(GlassTint::of(colour, 80.0).colour().quantized(), colour, "{hex:06X}");
+        }
     }
 
     #[test]

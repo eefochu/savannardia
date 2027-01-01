@@ -11,6 +11,7 @@ use ardia_state::TabId;
 use ardia_theme::savannah as settings;
 use ardia_ui::media::share::TabShare;
 
+use crate::coordinator::AppCoordinator;
 use crate::folder_watch::FolderWatcher;
 use crate::plugins::v3::{discovery, grants::GrantBook};
 use crate::screen_share::Pending;
@@ -67,6 +68,21 @@ pub fn prepare(data_dir: &Path) {
     {
         log::warn!("[savannah] the plugin couldn't be installed: {problem}");
     }
+}
+
+/// Has the Dock's icon follow a colour picked for it (`ui/icon_color.rs`), and every window work its
+/// colours out again, as drawing it once more does not (`ui/glass.rs`).
+pub(crate) fn icon_follows(app: &AppCoordinator) {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    let app = app.weak();
+    ONCE.call_once(|| {
+        settings::on_change(move || {
+            if let Some(app) = app.upgrade() {
+                app.sync_app_icon_on_stale(false);
+                app.signal.emit(ardia_ui::host_data::HostTopics::PLUGINS);
+            }
+        });
+    });
 }
 
 /// Tells the page that asked for a share what to say it is (`ui/share.rs`).
