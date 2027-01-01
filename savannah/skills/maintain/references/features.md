@@ -22,6 +22,7 @@ noted. If this list and the folders disagree, the folders are right: fix the lis
 | New tab bar | `bar.rs` | `75-new-tab-bar` | `newTabBar` |
 | App icon, its choices and tint | `../icon.rs`, `../desktop_icon.rs`, art in `savannah/icons/` | `97-icons` | Ardia's: App Icon and its tint |
 | Icon colour of a profile | `icon_color.rs`, `hue.rs`, `../icon.rs` | `99-icon-color` | `iconColors`, in the theme editor |
+| Glass tint of a Space's sidebar | `glass.rs`, `glass_tint.rs`, `hue.rs` | `99-space-glass` | `glassTints`, in the theme editor |
 | AI terminal | `../terminal.rs`, `../terminal_drawn.rs`, `terminal.rs`, `terminal.swift`, `terminal/` | `80-terminal` | `terminal`, `terminalWidth`, `terminalAgents`, `terminalNeverAsks` |
 | Linux and Windows: large window buttons in the corner | `caption.rs` | `97-caption-buttons` | none on Windows, Ardia's on Linux: window buttons |
 | Linux and Windows: those buttons out of sight until the top edge | `reveal.rs` | `98-caption-reveal` | the same; needs `97-caption-buttons` |
@@ -61,6 +62,8 @@ same for Linux. Keep those. Type Clipboard's keys for each system are in the plu
   person's own desktop entries. Windows: `release/windows.ps1`, `release/setup.iss`. The tint is for the Mac only.
 - **Icon colour**: `wheel.rs` shows its section too, and `icon_follows` in `savannah/src/app.rs` keeps the Dock in step.
   Without its patch, `app_icon_theme_seed` needs the line that asks Ardia's own tint setting back.
+- **Glass tint**: `wheel.rs` shows its section too. Its patch takes Ardia's own slider out of Settings › Appearance;
+  a Space with no tint of its own still has that slider's strength. `hue.rs` is the icon colour's slider too.
 - **Pop-in**: covers the new tab bar, the site panel and downloads. The last two use the Mac's own popover
   animation, which the patch turns on.
 - **Pop-ups**: two rows, one for shape and place, one for the tint. It reaches into many of Ardia's views,

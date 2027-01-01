@@ -1,0 +1,102 @@
+The glass tint of a Space's sidebar: its colour and strength in the theme editor (glassTints), and Ardia's one slider for all out of Settings.
+
+diff --git a/crates/ardia-theme/src/profile_theme.rs b/crates/ardia-theme/src/profile_theme.rs
+index ececd6640b4e8a7906817f70964e6735196c2b48..580ba2f43b29395b991bde2949e5b568ee352f51 100644
+--- a/crates/ardia-theme/src/profile_theme.rs
++++ b/crates/ardia-theme/src/profile_theme.rs
+@@ -933,6 +933,7 @@ pub struct Theme {
+     pub power_up_color: Option<RgbaColor>,
+     pub power_up_palette: Vec<RgbaColor>,
+     pub custom: Option<Arc<ProfileTheme>>,
++    pub glass: Option<RgbaColor>,
+ }
+ 
+ #[derive(Clone, Copy, Debug)]
+@@ -1207,6 +1208,7 @@ impl Theme {
+             power_up_palette: power_up_color.into_iter().collect(),
+             custom: None,
+             roles,
++            glass: None,
+         }
+     }
+ 
+@@ -1304,6 +1306,7 @@ impl Theme {
+             power_up_color: Some(accent),
+             power_up_palette,
+             custom: Some(Arc::clone(custom)),
++            glass: None,
+         }
+     }
+ 
+diff --git a/crates/ardia-ui/src/look.rs b/crates/ardia-ui/src/look.rs
+index f3e36c8f80fe5160ea23813768e5a9223fb86018..bd5c66a34861f15c3be5f9da645f2b0a9b1d61b1 100644
+--- a/crates/ardia-ui/src/look.rs
++++ b/crates/ardia-ui/src/look.rs
+@@ -527,6 +527,7 @@ impl Look {
+     }
+ 
+     fn with_theme(state: &BrowserState, key: LookKey, theme: Theme, counted: bool) -> Self {
++        let theme = crate::savannah::glass::coloured(theme, key.profile.as_deref(), key.incognito);
+         let ink = theme.sidebar_ink();
+         let mut look = Look::painted(state, key.clone(), theme);
+         if counted && ink.dark() != look.dark {
+@@ -560,6 +561,7 @@ impl Look {
+             p.pinned_resting_stroke = gpui::transparent_black();
+         }
+         let glass_tint = GlassLook::of(&state.settings).tint;
++        let glass_tint = crate::savannah::glass::strength(glass_tint, key.profile.as_deref(), key.incognito);
+         let glass = glass_shown(&state.settings, liquid_glass_available());
+         let ardia = hsla(panel_glass_tint(&theme, theme.roles.panel, glass_tint));
+         p.glass_panel_tint = crate::savannah::popup::tint(&theme, ardia);
+diff --git a/crates/ardia-ui/src/primitives/glass.rs b/crates/ardia-ui/src/primitives/glass.rs
+index 6da6285ce6e2823110ffa48f1d40b84d1ef9e2b4..f6c8f4be0a52a7a858d93b08f6284e9f5026e81f 100644
+--- a/crates/ardia-ui/src/primitives/glass.rs
++++ b/crates/ardia-ui/src/primitives/glass.rs
+@@ -80,7 +80,9 @@ fn profile_tinted(color: RgbaColor, share: f32, toward: RgbaColor) -> RgbaColor
+ }
+ 
+ pub fn control_glass_tint(theme: &Theme, state: GlassState, tint: f32) -> RgbaColor {
+-    control_glass_tint_of(theme.roles.pinned_resting, theme.hue(), state, tint)
++    crate::savannah::glass::tinted(theme, tint, |hue| {
++        control_glass_tint_of(theme.roles.pinned_resting, hue, state, tint)
++    })
+ }
+ 
+ pub fn control_glass_tint_of(
+diff --git a/crates/ardia-ui/src/settings/rows.rs b/crates/ardia-ui/src/settings/rows.rs
+index e7a39651c1b03997a2dae101f5a82fb0c0f55bdc..249cce4dccb6f9895dee36895f54595378e79659 100644
+--- a/crates/ardia-ui/src/settings/rows.rs
++++ b/crates/ardia-ui/src/settings/rows.rs
+@@ -258,7 +258,9 @@ impl Row {
+         match self.when {
+             When::Unavailable => false,
+             When::MacOnly => ardia_state::platform::Platform::current().is_mac(),
+-            When::GlassAvailable | When::Glass => crate::look::liquid_glass_available(),
++            When::GlassAvailable | When::Glass => {
++                crate::look::liquid_glass_available() && crate::savannah::glass::keeps(self.id)
++            }
+             When::WebKitOffered | When::AutomaticEngine | When::WebKitInUse => system.webkit,
+             When::NotDefaultBrowser => system.default_browser.is_some(),
+             When::LoginItems => system.login_items,
+diff --git a/crates/ardia-ui/src/theme_editor.rs b/crates/ardia-ui/src/theme_editor.rs
+index 1bd470a1be73a1c104d4edc61fb5fc440be7b9e3..9a354b13a40b9a2ca41dfb41dd0a1d7c0f2c3948 100644
+--- a/crates/ardia-ui/src/theme_editor.rs
++++ b/crates/ardia-ui/src/theme_editor.rs
+@@ -756,6 +756,7 @@ impl ThemeEditor {
+                     .justify_center()
+                     .child(footer),
+             )
++            .children(glass_tint::section(self))
+             .children(icon_color::section(self));
+         let surface = div()
+             .flex()
+@@ -872,6 +873,9 @@ mod wheel;
+ #[path = "../../../savannah/src/ui/icon_color.rs"]
+ mod icon_color;
+ 
++#[path = "../../../savannah/src/ui/glass_tint.rs"]
++mod glass_tint;
++
+ pub fn texture_menu_items(current: ThemeTexture) -> Vec<crate::host::NativeMenuItem> {
+     ThemeTexture::ALL
+         .iter()
