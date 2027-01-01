@@ -12,12 +12,14 @@ It adds this third-party software:
 - Ghostty (MIT), https://github.com/ghostty-org/ghostty: its library reads, and on macOS draws, the terminal
   beside the browser. The Linux build carries its copy of JetBrains Mono (SIL Open Font License 1.1, OFL.txt
   beside the fonts). The libraries Ghostty is built with are listed in its build.zig.zon.
+- esbuild (MIT), https://github.com/evanw/esbuild: `savannardia scripts` bundles userscripts with it. Not on Windows.
 
-Ghostty's licence:
+The licence of both, Ghostty's with the first line and esbuild's with the second:
 
 MIT License
 
 Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors
+Copyright (c) 2020 Evan Wallace
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

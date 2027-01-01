@@ -122,6 +122,7 @@ case "$(uname)" in
 esac
 cli="$resources/command/bin/ardia"
 test -x "$cli"
+test -x "$resources/command/libexec/esbuild"
 ./savannah.sh run
 for _ in {1..60}; do
   if [[ -S "$ARDIA_DATA_DIR/ArdiaControl.sock" ]] &&

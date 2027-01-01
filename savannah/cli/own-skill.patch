@@ -1,0 +1,51 @@
+The skill it gives coding agents is savannardia's own, beside Ardia's: neither app takes the other's for its own,
+writes over it, or counts it as removed. build.sh puts our name in its text.
+
+--- a/plugins/cli/ts/src/skill-commit.ts
++++ b/plugins/cli/ts/src/skill-commit.ts
+@@ -6,7 +6,7 @@ import { join } from "./paths.ts";
+ 
+ export class SkillError extends Error {}
+ 
+-const FOLDER_SUFFIXES = (dirs: string[]): string[] => [...new Set(dirs)].flatMap((dir) => [`${dir}/ardia`, `${dir}/cua-driver`]);
++const FOLDER_SUFFIXES = (dirs: string[]): string[] => [...new Set(dirs)].flatMap((dir) => [`${dir}/savannardia`, `${dir}/cua-driver`]);
+ 
+ function lstatOrUndefined(path: string) {
+   try {
+--- a/plugins/cli/ts/src/skills.ts
++++ b/plugins/cli/ts/src/skills.ts
+@@ -11,7 +11,7 @@ import { cliVersion } from "./version.ts";
+ import { reprText } from "./util/repr.ts";
+ import { codePoints, utf8 } from "./util/codepoints.ts";
+ 
+-const SKILL_NAME = "ardia";
++const SKILL_NAME = "savannardia";
+ const CUA_SKILL = "cua-driver";
+ const COMPANIONS = [CUA_SKILL];
+ const MARKER = ".ardia-skill";
+@@ -220,7 +220,7 @@ function readMarker(folder: string, skill = SKILL_NAME, recover = true): JsonObj
+     return undefined;
+   }
+   if (!(data instanceof Map) || data.get("vendor") !== "ardia" || !Array.isArray(data.get("files"))) return undefined;
+-  const named = data.has("skill") ? data.get("skill") : SKILL_NAME;
++  const named = data.has("skill") ? data.get("skill") : "ardia";
+   return named === skill ? data : undefined;
+ }
+ 
+@@ -312,6 +312,7 @@ function installInto(folder: string, companions: Value | undefined, adopt = fals
+   }
+   const marker: JsonObject = object([
+     ["vendor", "ardia"],
++    ["skill", SKILL_NAME],
+     ["version", cliVersion()],
+     ["hash", packHash()],
+   ]);
+@@ -359,7 +360,7 @@ async function companionLine(folder: string): Promise<[string, boolean]> {
+ }
+ 
+ function recordPath(): string {
+-  return join(cliHome(), "skills.json");
++  return join(cliHome(), "savannardia-skills.json");
+ }
+ 
+ function isAbsolute(path: string): boolean {

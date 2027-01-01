@@ -1,0 +1,31 @@
+Command Line uses the savannardia command this app has inside it, and doesn't install Ardia's.
+
+diff --git a/crates/ardia-app/src/plugins/v3/programs.rs b/crates/ardia-app/src/plugins/v3/programs.rs
+index ed219424acc1721754cf9c65f825d293199564ce..6697951548a0d49e477034fb5c436d8ac00c1e9b 100644
+--- a/crates/ardia-app/src/plugins/v3/programs.rs
++++ b/crates/ardia-app/src/plugins/v3/programs.rs
+@@ -255,6 +255,11 @@ impl Linker {
+         if receipted && !official {
+             return Err(TAMPERED_OFFICIAL.to_owned());
+         }
++        if official
++            && let Some(ours) = crate::boot::savannah::command::linked(request, &self.data_dir, self.places())
++        {
++            return Ok(ours);
++        }
+         let mut places = self.places()?;
+         if !official {
+             places.handoff = None;
+diff --git a/crates/ardia-ui/src/plugins/model.rs b/crates/ardia-ui/src/plugins/model.rs
+index 5563c8d481f3f8d342e9975f4b31916b5216ff1d..2889282608b7e412531ac758f868b4cc59c3dae4 100644
+--- a/crates/ardia-ui/src/plugins/model.rs
++++ b/crates/ardia-ui/src/plugins/model.rs
+@@ -22,7 +22,7 @@ pub struct PluginPrograms {
+ impl PluginPrograms {
+     pub fn links_ardia(&self) -> bool {
+         self.plugin == "cli"
+-            && matches!(&self.status, ProgramsStatus::Linked { linked, .. } if linked.iter().any(|program| program == "ardia"))
++            && matches!(&self.status, ProgramsStatus::Linked { linked, .. } if linked.iter().any(|program| crate::savannah::name::is_command(program)))
+     }
+ 
+     pub fn can_relink(&self) -> bool {

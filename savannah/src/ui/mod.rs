@@ -9,6 +9,7 @@ pub mod caption;
 pub mod glow;
 pub mod lights;
 pub mod marks;
+pub mod name;
 pub mod nav;
 pub mod panel;
 pub mod pop;

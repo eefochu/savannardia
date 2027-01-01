@@ -45,7 +45,7 @@ sign_app() {
     esac
   done
   sign "$app/Contents/Frameworks/Chromium Framework.framework"
-  for file in "$app"/Contents/Frameworks/*.dylib "$app"/Contents/Resources/Savannah/command/bin/*; do
+  for file in "$app"/Contents/Frameworks/*.dylib "$app"/Contents/Resources/Savannah/command/{bin,libexec}/*; do
     [[ ! -f "$file" ]] || sign --options runtime --entitlements "$rights/renderer.entitlements" "$file"
   done
   sign --options runtime "$app/Contents/Helpers/Terminal.app"
